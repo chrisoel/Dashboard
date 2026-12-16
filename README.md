@@ -1,5 +1,7 @@
 # IU Dashboard - Studienverlaufs- und Fortschrittsmanagement
 
+> **Studienprojekt:** Dieses Projekt ist im Rahmen meines Studiums entstanden.
+
 ## Projektübersicht
 
 Dieses Projekt wurde im Rahmen des Portfolios "Dashboard" für die IU Internationale Hochschule entwickelt. Ziel ist es, ein Dashboard zu erstellen, das Studierenden eine zentrale Übersicht über ihren Studienverlauf, Fortschritte und offene Aufgaben bietet. Dabei werden fragmentierte Informationen wie Kursbuchungen, Notenübersicht und Studienablaufplan konsolidiert und benutzerfreundlich dargestellt.
