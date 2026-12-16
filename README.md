@@ -157,6 +157,20 @@ Die generierte Dokumentation befindet sich anschließend im `docs/`-Verzeichnis.
 
 ---
 
+## SBOM (Software Bill of Materials)
+
+Die Datei `sbom.cdx.json` listet alle direkten und transitiven Abhängigkeiten samt Version, Lizenz und Package-URL im Format [CycloneDX 1.7](https://cyclonedx.org/docs/1.7/json/) (JSON).
+
+Nach Änderungen an `requirements.txt` sollte sie neu erzeugt werden – aus einer frischen virtuellen Umgebung, in der nur die Projektabhängigkeiten installiert sind:
+
+```bash
+pipx run cyclonedx-bom environment --sv 1.7 --of JSON -o sbom.cdx.json venv/bin/python
+```
+
+Mit `--pyproject <Datei>` lässt sich zusätzlich die Wurzelkomponente (Name, Beschreibung, direkte Abhängigkeiten) aus einer `pyproject.toml` übernehmen.
+
+---
+
 ## GitHub Repository & Finalisierung
 
 ### Projektstruktur
@@ -167,6 +181,7 @@ Dashboard/
 ├── docs/               # Automatisch generierte Doxygen-Dokumentation
 ├── data/               # Datenbank & YAML-Dateien
 ├── requirements.txt    # Abhängigkeiten
+├── sbom.cdx.json       # SBOM (CycloneDX 1.7)
 ├── README.md           # Projektbeschreibung
 ├── Doxyfile            # Doxygen Konfiguration
 └── .gitignore          # Dateien, die ignoriert werden sollen
