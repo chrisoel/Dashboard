@@ -54,6 +54,49 @@
       "version": "6.0.2"
     },
     {
+      "bom-ref": "Pygments==2.21.1",
+      "description": "Pygments is a syntax highlighting package written in Python.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://pygments.org/docs"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Bug Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/pygments/pygments/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Source",
+          "type": "other",
+          "url": "https://github.com/pygments/pygments"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changelog",
+          "type": "release-notes",
+          "url": "https://github.com/pygments/pygments/blob/master/CHANGES"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://pygments.org"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "Pygments",
+      "purl": "pkg:pypi/pygments@2.21.1",
+      "type": "library",
+      "version": "2.21.1"
+    },
+    {
       "bom-ref": "babel==2.19.0",
       "description": "Internationalization utilities",
       "externalReferences": [
@@ -498,7 +541,7 @@
       "version": "3.3.4"
     },
     {
-      "bom-ref": "pytest==8.3.4",
+      "bom-ref": "pytest==9.2.0",
       "description": "pytest: simple powerful testing with Python",
       "externalReferences": [
         {
@@ -507,14 +550,19 @@
           "url": "https://github.com/pytest-dev/pytest/issues"
         },
         {
+          "comment": "from packaging metadata Project-URL: Contact",
+          "type": "other",
+          "url": "https://docs.pytest.org/en/stable/contact.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Funding",
+          "type": "other",
+          "url": "https://docs.pytest.org/en/stable/sponsor.html"
+        },
+        {
           "comment": "from packaging metadata Project-URL: Source",
           "type": "other",
           "url": "https://github.com/pytest-dev/pytest"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Twitter",
-          "type": "other",
-          "url": "https://twitter.com/pytestdotorg"
         },
         {
           "comment": "from packaging metadata Project-URL: Changelog",
@@ -536,9 +584,9 @@
         }
       ],
       "name": "pytest",
-      "purl": "pkg:pypi/pytest@8.3.4",
+      "purl": "pkg:pypi/pytest@9.2.0",
       "type": "library",
-      "version": "8.3.4"
+      "version": "9.2.0"
     },
     {
       "bom-ref": "python-dateutil==4.0.0",
@@ -640,8 +688,11 @@
       "ref": "PyYAML==6.0.2"
     },
     {
+      "ref": "Pygments==2.21.1"
+    },
+    {
       "dependsOn": [
-        "pytest==8.3.4",
+        "pytest==9.2.0",
         "tzdata==2026.6"
       ],
       "ref": "babel==2.19.0"
@@ -651,14 +702,14 @@
         "matplotlib==3.10.0",
         "numpy==2.2.2",
         "pillow==13.0.0",
-        "pytest==8.3.4"
+        "pytest==9.2.0"
       ],
       "ref": "contourpy==1.4.0"
     },
     {
       "dependsOn": [
         "matplotlib==3.10.0",
-        "pytest==8.3.4"
+        "pytest==9.2.0"
       ],
       "ref": "cycler==0.12.1"
     },
@@ -698,7 +749,7 @@
     {
       "dependsOn": [
         "packaging==26.4",
-        "pytest==8.3.4"
+        "pytest==9.2.0"
       ],
       "ref": "pillow==13.0.0"
     },
@@ -710,11 +761,14 @@
     },
     {
       "dependsOn": [
+        "PyYAML==6.0.2",
+        "Pygments==2.21.1",
         "iniconfig==2.3.1",
+        "numpy==2.2.2",
         "packaging==26.4",
         "pluggy==1.7.0"
       ],
-      "ref": "pytest==8.3.4"
+      "ref": "pytest==9.2.0"
     },
     {
       "dependsOn": [
@@ -727,7 +781,7 @@
         "PyYAML==6.0.2",
         "matplotlib==3.10.0",
         "numpy==2.2.2",
-        "pytest==8.3.4",
+        "pytest==9.2.0",
         "tkcalendar==1.6.1"
       ],
       "ref": "root-component"
@@ -756,7 +810,7 @@
       "name": "Dashboard",
       "type": "application"
     },
-    "timestamp": "2026-12-16T20:06:42.402104+00:00",
+    "timestamp": "2026-12-23T21:24:32.467740+00:00",
     "tools": {
       "components": [
         {
@@ -860,7 +914,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:f1643aa7-c865-40df-af06-56a4ff58c756",
+  "serialNumber": "urn:uuid:f12eac6d-394e-4929-ba90-da79c3fee27d",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
