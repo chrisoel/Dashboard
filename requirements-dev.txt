@@ -4,6 +4,6 @@
 -r requirements.txt
 
 pytest-cov==7.1.0
-ruff==0.17.7
+ruff==0.17.8
 mypy==2.5.0
-types-PyYAML==6.0.12.20261217
+types-PyYAML==6.0.12.20261220
