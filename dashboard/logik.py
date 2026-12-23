@@ -101,6 +101,8 @@ class Logik:
         """
         @brief Bearbeitet Moduleinträge (INSERT, UPDATE, DELETE).
 
+        Nach jeder erfolgreichen Änderung wird der Studienfortschritt des Tages festgehalten.
+
         @param aktion Die gewünschte Aktion ("INSERT", "UPDATE", "DELETE").
         @param daten Ein Tupel mit den erforderlichen Daten für die Aktion.
         @return True, wenn die Aktion erfolgreich war, sonst False.
@@ -123,6 +125,7 @@ class Logik:
                 return False
 
             if erfolg:
+                self.datenbank.aktualisiere_studienfortschritt()
                 self.logger.info(f"✅ Aktion '{aktion}' erfolgreich durchgeführt.")
             else:
                 self.logger.warning(f"⚠️ Aktion '{aktion}' war nicht erfolgreich.")

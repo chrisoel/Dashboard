@@ -1,149 +1,124 @@
-# tests/test_logik.py
-import sys
-import os
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../dashboard")))
+"""Tests der Logik-Schicht."""
 
 import pytest
-from pathlib import Path
 
 from dashboard.logik import Logik
 
+MODUL = (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
 
-@pytest.fixture(scope="function")
-def logik_test():
-    """Fixture zum Erstellen einer frischen Logik-Instanz für jeden Test."""
-    test_db_pfad = "data/test_datenbank.db"
 
-    # Entferne ggf. alte Test-Datenbank
-    if Path(test_db_pfad).exists():
-        Path(test_db_pfad).unlink()
-
-    # Erstelle eine neue Instanz der Logik-Schicht
-    logik = Logik(db_pfad=test_db_pfad)
-    logik.starten()
-
-    yield logik  # liefert die Logik-Instanz an den jeweiligen Test
-
-    # Aufräumen nach Test
+def test_starten_und_beenden(db_pfad):
+    logik = Logik(db_pfad)
+    assert logik.starten()
+    assert logik.datenbank.verbindung is not None
     logik.beenden()
-    if Path(test_db_pfad).exists():
-        Path(test_db_pfad).unlink()
+    assert logik.datenbank.verbindung is None
 
 
-def test_logik_verbindung(logik_test):
-    """Testet, ob die Logik-Schicht erfolgreich gestartet wird."""
-    assert logik_test.datenbank.verbindung is not None, (
-        "Die Verbindung zur Datenbank sollte bestehen."
+def test_starten_meldet_fehler_der_datenbank(tmp_path):
+    assert Logik(tmp_path).starten() is False  # Ordner statt Datei
+
+
+def test_starten_faengt_unerwartete_fehler_ab(db_pfad, monkeypatch, caplog):
+    logik = Logik(db_pfad)
+
+    def kaputt():
+        raise RuntimeError("unerwartet")
+
+    monkeypatch.setattr(logik.datenbank, "starten", kaputt)
+    assert logik.starten() is False
+    assert "unerwartet" in caplog.text
+
+
+def test_leere_datenbank_liefert_leere_ansichten(logik):
+    assert logik.get_startbildschirm_ansicht_daten() == []
+    assert logik.get_moduluebersicht_ansicht_daten() == []
+    assert logik.get_studienfortschritt_ansicht_daten() == []
+    assert logik.get_einstellungen_ansicht_daten() == []
+
+
+def test_unbekannte_ansicht_liefert_leere_liste(logik, caplog):
+    assert logik.get_daten_ansicht("gibt_es_nicht") == []
+    assert "gibt_es_nicht" in caplog.text
+
+
+def test_studiengang_speichern_und_lesen(studium):
+    assert studium.get_startbildschirm_ansicht_daten() == [("Informatik", "2022-10-01")]
+    assert studium.get_einstellungen_ansicht_daten() == [
+        ("Informatik", "2022-10-01", 1, "TeilzeitI")
+    ]
+
+
+def test_studiengang_mit_falscher_anzahl_werte(logik):
+    assert logik.set_startbildschirm_ansicht_daten(("Informatik", "2022-10-01")) is False
+    assert logik.get_startbildschirm_ansicht_daten() == []
+
+
+def test_modul_einfuegen_aktualisieren_und_loeschen(studium):
+    assert studium.set_moduluebersicht_ansicht_daten("INSERT", MODUL)
+    assert studium.get_moduluebersicht_ansicht_daten() == [(1, *MODUL)]
+
+    neu = ("Softwareentwicklung II", "SE2", "Abgeschlossen", 10, "2023-12-01")
+    assert studium.set_moduluebersicht_ansicht_daten("UPDATE", (1, *neu))
+    assert studium.get_moduluebersicht_ansicht_daten() == [(1, 1, *neu)]
+
+    assert studium.set_moduluebersicht_ansicht_daten("DELETE", (1,))
+    assert studium.get_moduluebersicht_ansicht_daten() == []
+
+
+@pytest.mark.parametrize(
+    ("aktion", "daten"),
+    [
+        ("UNSINN", MODUL),
+        ("INSERT", (1, "zu wenige Werte")),
+        ("INSERT", (1, "Mathe", "MA", "Offen", 7, "2023-10-01")),
+    ],
+    ids=["unbekannte Aktion", "fehlende Werte", "ungültige ECTS"],
+)
+def test_fehlgeschlagene_modulaktionen(studium, aktion, daten):
+    assert studium.set_moduluebersicht_ansicht_daten(aktion, daten) is False
+    assert studium.get_moduluebersicht_ansicht_daten() == []
+    assert studium.get_studienfortschritt_ansicht_daten() == []
+
+
+def test_modulaenderungen_schreiben_den_verlauf_fort(studium):
+    """Früher wurde der Verlauf nie geschrieben und das Diagramm blieb immer leer."""
+
+    def stand():
+        ((offen, in_bearbeitung, abgeschlossen, _tag, start),) = (
+            studium.get_studienfortschritt_ansicht_daten()
+        )
+        assert start == "2022-10-01"
+        return offen, in_bearbeitung, abgeschlossen
+
+    studium.set_moduluebersicht_ansicht_daten("INSERT", MODUL)
+    assert stand() == (1, 0, 0)
+    studium.set_moduluebersicht_ansicht_daten(
+        "UPDATE", (1, "Softwareentwicklung", "SE1", "Abgeschlossen", 5, "2023-10-01")
     )
+    assert stand() == (0, 0, 1)
+    studium.set_moduluebersicht_ansicht_daten("DELETE", (1,))
+    assert stand() == (0, 0, 0)
 
 
-def test_view_erstellung(logik_test):
-    """
-    Testet, ob die in ansichten.yaml definierten Views (z.B. startbildschirm) korrekt erstellt werden.
-    """
-    # Nach dem Start sollte bereits initialisiert sein,
-    # falls du "initialisieren()" nur bei Datenbankstart machst:
-    # Ggf. nochmal manuell aufrufen, um sicherzugehen:
-    logik_test.datenbank.initialisieren()
-
-    # Jetzt schauen, ob "startbildschirm" existiert
-    result = logik_test.datenbank.abfragen(
-        "SELECT name FROM sqlite_master WHERE type='view' AND name='startbildschirm';"
-    )
-    assert len(result) == 1, "Die View 'startbildschirm' sollte existieren."
+def test_zeitmanagement_zaehlt_nur_abgeschlossene_module(studium):
+    for kuerzel, status, ects in (
+        ("A", "Abgeschlossen", 5),
+        ("B", "Abgeschlossen", 10),
+        ("C", "Offen", 5),
+    ):
+        studium.set_moduluebersicht_ansicht_daten(
+            "INSERT", (1, kuerzel, kuerzel, status, ects, "2023-10-01")
+        )
+    assert studium.get_zeitmanagement_ansicht_daten() == [
+        ("Informatik", "TeilzeitI", "2022-10-01", 15, 2)
+    ]
 
 
-def test_startbildschirm_daten_speichern_und_lesen(logik_test):
-    """
-    Testet, ob Studiengangsdaten gespeichert und über die Ansicht 'startbildschirm' wieder ausgelesen werden können.
-    """
-    # 1) Studiengangdaten speichern
-    daten = ("Informatik", "2022-10-01", 0, "Vollzeit")
-    erfolg = logik_test.set_startbildschirm_ansicht_daten(daten)
-    assert erfolg, "Das Speichern des Studiengangs sollte erfolgreich sein."
+def test_einstellungen_aendern_und_datenbank_loeschen(studium, db_pfad):
+    neu = ("BWL", "2023-04-01", 0, "Vollzeit")
+    assert studium.set_einstellungen_ansicht_daten("UPDATE", neu)
+    assert studium.get_einstellungen_ansicht_daten() == [neu]
 
-    # 2) Daten über View abfragen
-    ergebnis = logik_test.get_startbildschirm_ansicht_daten()
-    assert len(ergebnis) == 1, "In der View 'startbildschirm' sollte genau 1 Eintrag sein."
-    assert ergebnis[0][0] == "Informatik", "Der Studiengang-Name sollte 'Informatik' sein."
-
-
-def test_modul_insert_und_lesen_ueber_moduluebersicht(logik_test):
-    """
-    Testet, ob ein Modul angelegt und über die Ansicht 'moduluebersicht' abgefragt werden kann.
-    """
-    # Datenbank-Struktur anlegen
-    logik_test.datenbank.initialisieren()
-
-    # Zuerst: Studiengang speichern (damit wir SemesterID über 'semester_vorbereiten' haben)
-    logik_test.datenbank.manipulieren(
-        """
-        INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
-        VALUES (?, ?, ?, ?, ?);
-    """,
-        ("Informatik", "2022-10-01", 0, "Vollzeit", 1),
-    )
-
-    # Hole studiengangID
-    studiengang_id = logik_test.datenbank.abfragen("SELECT studiengangID FROM studiengang;")[0][0]
-
-    # Semester anlegen (die Methode semester_vorbereiten legt 1..12 an)
-    logik_test.datenbank.semester_vorbereiten(studiengang_id)
-
-    # Nun existiert mindestens SemesterID = 1 => Wir fügen ein Modul ein:
-    # set_moduluebersicht_ansicht_daten("INSERT", (semester_id, modul_name, kuerzel, status, ects, startdatum))
-    erfolg = logik_test.set_moduluebersicht_ansicht_daten(
-        "INSERT", (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
-    )
-    assert erfolg, "Das Einfügen des Moduls sollte erfolgreich sein."
-
-    # Jetzt über die View 'moduluebersicht' abfragen
-    ergebnis = logik_test.get_moduluebersicht_ansicht_daten()
-    assert len(ergebnis) == 1, "Es sollte genau ein Modul in der 'moduluebersicht' stehen."
-    # Spalten in 'moduluebersicht' sind laut ansichten.yaml:
-    # (m.modulID, s.semesterNR, m.modulName, m.modulKuerzel, m.modulStatus, m.modulEctsPunkte, m.modulStart)
-    assert ergebnis[0][2] == "Softwareentwicklung", (
-        "Der Modulname sollte 'Softwareentwicklung' sein."
-    )
-    assert ergebnis[0][3] == "SE1", "Das Kürzel sollte 'SE1' sein."
-
-
-def test_modul_update(logik_test):
-    """
-    Testet das Aktualisieren eines vorhandenen Moduls über die Logik-Schicht.
-    """
-    logik_test.datenbank.initialisieren()
-
-    # Studiengang und Semester anlegen
-    logik_test.datenbank.manipulieren(
-        """
-        INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
-        VALUES (?, ?, ?, ?, ?);
-    """,
-        ("Informatik", "2022-10-01", 0, "Vollzeit", 1),
-    )
-    studiengang_id = logik_test.datenbank.abfragen("SELECT studiengangID FROM studiengang;")[0][0]
-    logik_test.datenbank.semester_vorbereiten(studiengang_id)
-
-    # Modul anlegen
-    logik_test.set_moduluebersicht_ansicht_daten(
-        "INSERT", (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
-    )
-    # modulID ermitteln
-    modul_id = logik_test.datenbank.abfragen("SELECT modulID FROM modul;")[0][0]
-
-    # Modul aktualisieren:
-    # set_moduluebersicht_ansicht_daten("UPDATE", (modul_id, modul_name, kuerzel, status, ects, startdatum))
-    erfolg = logik_test.set_moduluebersicht_ansicht_daten(
-        "UPDATE", (modul_id, "Softwareentwicklung II", "SE2", "Abgeschlossen", 10, "2023-12-01")
-    )
-    assert erfolg, "Das Aktualisieren des Moduls sollte erfolgreich sein."
-
-    # Über die View prüfen
-    result = logik_test.get_moduluebersicht_ansicht_daten()
-    assert len(result) == 1, "Es sollte nur das eine Modul geben."
-    assert result[0][2] == "Softwareentwicklung II", "Der Modulname sollte aktualisiert sein."
-    assert result[0][3] == "SE2", "Das Kürzel sollte aktualisiert sein."
-    assert result[0][4] == "Abgeschlossen", "Der Status sollte auf 'Abgeschlossen' geändert sein."
-    assert result[0][5] == 10, "ECTS sollten auf 10 aktualisiert worden sein."
+    assert studium.set_einstellungen_ansicht_daten("DELETE")
+    assert not db_pfad.exists()

@@ -294,7 +294,14 @@ class DatenbankZugriff:
         return self.manipulieren(sql, daten)
 
     def modul_aktualisieren(  # noqa: PLR0913, PLR0917 - ein Parameter je Spalte
-        self, modul_id: int, modul_name: str, kuerzel: str, status: str, ects: int, startdatum: str
+        self,
+        modul_id: int,
+        modul_name: str,
+        kuerzel: str,
+        status: str,
+        ects: int,
+        startdatum: str,
+        semester_id: int | None = None,
     ) -> bool:
         """
         @brief Aktualisiert die Daten eines bestehenden Moduls in der Datenbank.
@@ -308,15 +315,17 @@ class DatenbankZugriff:
         @param status Der neue Status ("Offen", "In Bearbeitung" oder "Abgeschlossen").
         @param ects Die neue Anzahl der ECTS-Punkte für das Modul.
         @param startdatum Das neue Startdatum des Moduls im Format 'YYYY-MM-DD'.
+        @param semester_id Das neue Semester; ohne Angabe bleibt das bisherige erhalten.
         @return True, wenn das Modul erfolgreich aktualisiert wurde, sonst False.
         """
         sql = """
         UPDATE modul
-        SET modulName = ?, modulKuerzel = ?, modulStatus = ?, modulEctsPunkte = ?, modulStart = ?
+        SET modulName = ?, modulKuerzel = ?, modulStatus = ?, modulEctsPunkte = ?, modulStart = ?,
+            semesterID = COALESCE(?, semesterID)
         WHERE modulID = ?;
         """
 
-        daten = (modul_name, kuerzel, status, ects, startdatum, modul_id)
+        daten = (modul_name, kuerzel, status, ects, startdatum, semester_id, modul_id)
         return self.manipulieren(sql, daten)
 
     def modul_loeschen(self, modul_id: int) -> bool:
@@ -365,7 +374,8 @@ class DatenbankZugriff:
     def _datenbank_loeschen(self) -> bool:
         """
         @brief Trennt die Verbindung und löscht die Datenbankdatei.
-        @return True, wenn die Datei gelöscht wurde, sonst False.
+        @return True, wenn die Datei gelöscht wurde, sonst False. Dann wird die Verbindung
+            wiederhergestellt, damit die Anwendung weiter benutzbar bleibt.
         """
         try:
             self.trennen()
@@ -374,6 +384,7 @@ class DatenbankZugriff:
             return True
         except OSError as e:
             self.logger.error(f"❌ Fehler beim Löschen der Datenbank: {e}")
+            self.starten()
             return False
 
     def aktualisiere_studienfortschritt(self) -> None:
@@ -391,7 +402,7 @@ class DatenbankZugriff:
             COUNT(CASE WHEN modulStatus = 'Offen' THEN 1 END),
             COUNT(CASE WHEN modulStatus = 'In Bearbeitung' THEN 1 END),
             COUNT(CASE WHEN modulStatus = 'Abgeschlossen' THEN 1 END),
-            DATE('now')
+            DATE('now', 'localtime')
         FROM modul;
         """
         sql_update = """
