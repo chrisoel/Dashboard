@@ -2,8 +2,8 @@
 @file moduluebersicht.py
 @brief Modul zur Verwaltung der Module in der Anwendung.
 
-Dieses Modul stellt eine grafische Benutzeroberfläche bereit, um die Module des 
-Studiums zu verwalten. Der Benutzer kann neue Module hinzufügen, vorhandene bearbeiten 
+Dieses Modul stellt eine grafische Benutzeroberfläche bereit, um die Module des
+Studiums zu verwalten. Der Benutzer kann neue Module hinzufügen, vorhandene bearbeiten
 und löschen. Zudem werden die Moduldaten aus der Datenbank geladen und angezeigt.
 
 Die Anwendung verwendet eine `Treeview`, um die Module in tabellarischer Form darzustellen.
@@ -18,12 +18,13 @@ from tkinter import ttk, messagebox
 from tkcalendar import Calendar
 import logging
 
+
 class Moduluebersicht(ttk.Frame):
     """
     @brief GUI-Komponente für die Modulübersicht.
 
-    Diese Klasse stellt eine Oberfläche zur Verwaltung von Studienmodulen bereit. 
-    Module können hinzugefügt, bearbeitet oder gelöscht werden. Zudem wird eine 
+    Diese Klasse stellt eine Oberfläche zur Verwaltung von Studienmodulen bereit.
+    Module können hinzugefügt, bearbeitet oder gelöscht werden. Zudem wird eine
     tabellarische Ansicht der gespeicherten Module angezeigt.
 
     @extends ttk.Frame
@@ -52,13 +53,15 @@ class Moduluebersicht(ttk.Frame):
         """
         @brief Erstellt das Hauptlayout für die Modulübersicht.
 
-        Erstellt eine `Treeview`, um die Module anzuzeigen, sowie Buttons 
+        Erstellt eine `Treeview`, um die Module anzuzeigen, sowie Buttons
         zur Verwaltung der Module.
         """
         ttk.Label(self, text="📚 Modulübersicht", font=("Arial", 16)).pack(pady=10)
 
         self.tree = ttk.Treeview(
-            self, columns=("ID", "Semester", "Modulname", "Kürzel", "Status", "ECTS", "Startdatum"), show="headings"
+            self,
+            columns=("ID", "Semester", "Modulname", "Kürzel", "Status", "ECTS", "Startdatum"),
+            show="headings",
         )
         for spalte in ("ID", "Semester", "Modulname", "Kürzel", "Status", "ECTS", "Startdatum"):
             self.tree.heading(spalte, text=spalte)
@@ -67,9 +70,15 @@ class Moduluebersicht(ttk.Frame):
 
         button_frame = ttk.Frame(self)
         button_frame.pack(pady=10)
-        ttk.Button(button_frame, text="➕ Modul hinzufügen", command=self.modul_hinzufuegen_popup).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="✏️ Modul bearbeiten", command=self.modul_bearbeiten_popup).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="🗑️ Modul löschen", command=self.modul_loeschen).pack(side=tk.LEFT, padx=5)
+        ttk.Button(
+            button_frame, text="➕ Modul hinzufügen", command=self.modul_hinzufuegen_popup
+        ).pack(side=tk.LEFT, padx=5)
+        ttk.Button(
+            button_frame, text="✏️ Modul bearbeiten", command=self.modul_bearbeiten_popup
+        ).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="🗑️ Modul löschen", command=self.modul_loeschen).pack(
+            side=tk.LEFT, padx=5
+        )
 
     def lade_daten(self):
         """
@@ -88,7 +97,6 @@ class Moduluebersicht(ttk.Frame):
         """
         self.logger.info("📌 Öffne Modul-Hinzufügen-Dialog.")
         self.erstelle_popup("Neues Modul hinzufügen", "INSERT")
-
 
     def modul_bearbeiten_popup(self):
         """
@@ -120,7 +128,9 @@ class Moduluebersicht(ttk.Frame):
         self.semester_combobox = self.erstelle_dropdown(popup, "Semester-ID:", self.semester_werte)
         self.modulname_entry = self.erstelle_entry(popup, "Modulname:")
         self.kuerzel_entry = self.erstelle_entry(popup, "Kürzel:")
-        self.status_combobox = self.erstelle_dropdown(popup, "Status:", ["Offen", "In Bearbeitung", "Abgeschlossen"])
+        self.status_combobox = self.erstelle_dropdown(
+            popup, "Status:", ["Offen", "In Bearbeitung", "Abgeschlossen"]
+        )
         self.ects_combobox = self.erstelle_dropdown(popup, "ECTS-Punkte:", self.ects_werte)
 
         ttk.Label(popup, text="Startdatum auswählen:").pack(pady=5)
@@ -139,8 +149,11 @@ class Moduluebersicht(ttk.Frame):
             self.logger.error(f"Fehler beim Setzen des Datums oder Befüllen der Felder: {e}")
 
         ttk.Button(
-            popup, text="💾 Speichern",
-            command=lambda: self.modul_speichern(popup, aktion, modulwerte[0] if modulwerte else None)
+            popup,
+            text="💾 Speichern",
+            command=lambda: self.modul_speichern(
+                popup, aktion, modulwerte[0] if modulwerte else None
+            ),
         ).pack(pady=10)
 
     def erstelle_entry(self, popup, text):
@@ -200,7 +213,6 @@ class Moduluebersicht(ttk.Frame):
         else:
             self.logger.error("❌ Fehler beim Speichern des Moduls.")
             messagebox.showerror("Fehler", "Modul konnte nicht gespeichert werden.")
-
 
     def validiere_eingaben(self):
         """

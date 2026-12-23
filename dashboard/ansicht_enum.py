@@ -2,7 +2,7 @@
 @file ansicht_enum.py
 @brief Enthält die Enumeration für verschiedene Anzeigetypen in der Anwendung.
 
-Dieses Modul definiert die verschiedenen Ansichten, die in der Anwendung verwendet werden. 
+Dieses Modul definiert die verschiedenen Ansichten, die in der Anwendung verwendet werden.
 Die `AnsichtTyp`-Enum wird zur Steuerung der GUI-Ansicht verwendet.
 
 @author CHOE
@@ -11,6 +11,7 @@ Die `AnsichtTyp`-Enum wird zur Steuerung der GUI-Ansicht verwendet.
 """
 
 from enum import Enum
+
 
 class AnsichtTyp(Enum):
     """
@@ -25,6 +26,7 @@ class AnsichtTyp(Enum):
         ZEITMANAGEMENT (str): Verwaltung der Zeitplanung.
         EINSTELLUNGEN (str): Zugriff auf die Anwendungseinstellungen.
     """
+
     STARTBILDSCHIRM = "Startbildschirm"
     MODULUEBERSICHT = "Modulübersicht"
     STUDIENFORTSCHRITT = "Studienfortschritt"

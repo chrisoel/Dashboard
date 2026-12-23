@@ -16,11 +16,13 @@ import yaml
 import logging
 from pathlib import Path
 
+
 class DatenbankZugriff:
     """
     @class DatenbankZugriff
     @brief Klasse für den Zugriff auf eine SQLite-Datenbank.
     """
+
     def __init__(self, db_pfad=None):
         """
         @brief Initialisiert die Datenbankverbindung.
@@ -31,7 +33,7 @@ class DatenbankZugriff:
             self.db_pfad = str(base_path / "datenbank.db")
         else:
             self.db_pfad = db_pfad
-        
+
         self.logger = logging.getLogger("DatenbankZugriff")
         self.verbindung = None
 
@@ -87,13 +89,13 @@ class DatenbankZugriff:
             try:
                 with open(yaml_datei, "r", encoding="utf-8") as file:
                     config = yaml.safe_load(file)
-                    
+
                     if "tabelle" in config:
                         self._erstelle_tabelle(config)
-                    
+
                     if "views" in config:
                         self._erstelle_views(config["views"])
-                    
+
             except Exception as e:
                 self.logger.error(f"❌ Fehler beim Initialisieren mit '{yaml_datei}': {e}")
 
@@ -103,8 +105,8 @@ class DatenbankZugriff:
                 try:
                     # Alle Zeilen, die mit '#' beginnen, raus filtern:
                     lines = []
-                    for line in view_sql.split('\n'):
-                        if not line.strip().startswith('#'):
+                    for line in view_sql.split("\n"):
+                        if not line.strip().startswith("#"):
                             lines.append(line)
                     cleaned_view_sql = "\n".join(lines)
 
@@ -129,10 +131,10 @@ class DatenbankZugriff:
 
         sql_befehl = f"""
         CREATE TABLE IF NOT EXISTS {tabellen_name} (
-            {', '.join(spalten_definitionen)}
+            {", ".join(spalten_definitionen)}
         );
         """
-        
+
         try:
             cursor = self.verbindung.cursor()
             cursor.execute(sql_befehl)
@@ -145,40 +147,47 @@ class DatenbankZugriff:
     def semester_vorbereiten(self, studiengang_id: int):
         """
         @brief Stellt sicher, dass die Semester 1 - 12 für den gegebenen Studiengang existieren.
-        
+
         Diese Methode überprüft, ob für den angegebenen Studiengang bereits 12 Semester existieren.
         Falls weniger als 12 Semester vorhanden sind, werden die fehlenden Semester automatisch hinzugefügt.
 
         @param studiengang_id Die eindeutige ID des Studiengangs.
         """
-        self.logger.info(f"📚 Überprüfe, ob Semester für Studiengang {studiengang_id} existieren...")
+        self.logger.info(
+            f"📚 Überprüfe, ob Semester für Studiengang {studiengang_id} existieren..."
+        )
 
         # Anzahl der vorhandenen Semester abrufen
         vorhandene_semester = self.abfragen(
-            "SELECT COUNT(*) FROM semester WHERE studiengangID = ?;",
-            (studiengang_id,)
+            "SELECT COUNT(*) FROM semester WHERE studiengangID = ?;", (studiengang_id,)
         )[0][0]
 
         # Falls weniger als 12 Semester existieren, fehlende Semester hinzufügen
         if vorhandene_semester < 12:
-            self.logger.info(f"➕ Fehlen Semester für Studiengang {studiengang_id}, füge sie hinzu...")
+            self.logger.info(
+                f"➕ Fehlen Semester für Studiengang {studiengang_id}, füge sie hinzu..."
+            )
 
             for semester_nr in range(1, 13):
                 # Überprüfen, ob das Semester bereits existiert
                 existiert = self.abfragen(
                     "SELECT semesterID FROM semester WHERE studiengangID = ? AND semesterNR = ?;",
-                    (studiengang_id, semester_nr)
+                    (studiengang_id, semester_nr),
                 )
-                
+
                 # Falls das Semester nicht existiert, hinzufügen
                 if not existiert:
                     self.manipulieren(
                         "INSERT INTO semester (studiengangID, semesterNR, istUrlaubSemester) VALUES (?, ?, ?);",
-                        (studiengang_id, semester_nr, 0)
+                        (studiengang_id, semester_nr, 0),
                     )
-                    self.logger.info(f"✅ Semester {semester_nr} für Studiengang {studiengang_id} hinzugefügt.")
+                    self.logger.info(
+                        f"✅ Semester {semester_nr} für Studiengang {studiengang_id} hinzugefügt."
+                    )
         else:
-            self.logger.info(f"✅ Alle Semester für Studiengang {studiengang_id} existieren bereits.")
+            self.logger.info(
+                f"✅ Alle Semester für Studiengang {studiengang_id} existieren bereits."
+            )
 
     def abfragen(self, sql_befehl: str, parameter: tuple = ()) -> list:
         """
@@ -217,12 +226,14 @@ class DatenbankZugriff:
             self.logger.error(f"❌ Fehler bei der Manipulation: {e}")
             return False
 
-    def studiengang_speichern(self, studiengang_name: str, startdatum: str, urlaubssemester: int, zeitmodell: str) -> bool:
+    def studiengang_speichern(
+        self, studiengang_name: str, startdatum: str, urlaubssemester: int, zeitmodell: str
+    ) -> bool:
         """
         @brief Speichert einen neuen Studiengang in der Datenbank.
 
-        Diese Methode speichert die Basisinformationen eines Studiengangs, einschließlich 
-        Name, Startdatum, Urlaubssemester und Zeitmodell in der Tabelle `studiengang`. 
+        Diese Methode speichert die Basisinformationen eines Studiengangs, einschließlich
+        Name, Startdatum, Urlaubssemester und Zeitmodell in der Tabelle `studiengang`.
         Zusätzlich wird sichergestellt, dass die zugehörigen Semester erstellt werden.
 
         @param studiengang_name Der Name des Studiengangs.
@@ -235,7 +246,7 @@ class DatenbankZugriff:
         INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
         VALUES (?, ?, ?, ?, ?);
         """
-        
+
         unique_constraint = 1  # Stellt sicher, dass nur ein Studiengang gespeichert wird
         daten = (studiengang_name, startdatum, urlaubssemester, zeitmodell, unique_constraint)
 
@@ -249,13 +260,21 @@ class DatenbankZugriff:
             studiengang_id = self.abfragen(
                 "SELECT studiengangID FROM studiengang WHERE uniqueConstraint = 1;"
             )[0][0]
-            
+
             # Sicherstellen, dass die Semester für den Studiengang erstellt werden
             self.semester_vorbereiten(studiengang_id)
 
         return erfolg
-    
-    def modul_speichern(self, semester_id: int, modul_name: str, kuerzel: str, status: str, ects: int, startdatum: str) -> bool:
+
+    def modul_speichern(
+        self,
+        semester_id: int,
+        modul_name: str,
+        kuerzel: str,
+        status: str,
+        ects: int,
+        startdatum: str,
+    ) -> bool:
         """
         @brief Speichert ein neues Modul in der Datenbank.
 
@@ -274,15 +293,17 @@ class DatenbankZugriff:
         INSERT INTO modul (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
         VALUES (?, ?, ?, ?, ?, ?);
         """
-        
+
         daten = (semester_id, modul_name, kuerzel, status, ects, startdatum)
         return self.manipulieren(sql, daten)
-    
-    def modul_aktualisieren(self, modul_id: int, modul_name: str, kuerzel: str, status: str, ects: int, startdatum: str) -> bool:
+
+    def modul_aktualisieren(
+        self, modul_id: int, modul_name: str, kuerzel: str, status: str, ects: int, startdatum: str
+    ) -> bool:
         """
         @brief Aktualisiert die Daten eines bestehenden Moduls in der Datenbank.
 
-        Diese Methode aktualisiert den Namen, das Kürzel, den Status, die ECTS-Punkte und das Startdatum eines 
+        Diese Methode aktualisiert den Namen, das Kürzel, den Status, die ECTS-Punkte und das Startdatum eines
         vorhandenen Moduls in der `modul`-Tabelle anhand der Modul-ID.
 
         @param modul_id Die eindeutige ID des zu aktualisierenden Moduls.
@@ -298,22 +319,22 @@ class DatenbankZugriff:
         SET modulName = ?, modulKuerzel = ?, modulStatus = ?, modulEctsPunkte = ?, modulStart = ?
         WHERE modulID = ?;
         """
-        
+
         daten = (modul_name, kuerzel, status, ects, startdatum, modul_id)
         return self.manipulieren(sql, daten)
-    
+
     def modul_loeschen(self, modul_id: int) -> bool:
         """
         @brief Löscht ein Modul aus der Datenbank.
 
         Diese Methode entfernt ein Modul aus der `modul`-Tabelle basierend auf der übergebenen Modul-ID.
-        
+
         @param modul_id Die eindeutige ID des zu löschenden Moduls.
         @return True, wenn das Modul erfolgreich gelöscht wurde, sonst False.
         """
         sql = "DELETE FROM modul WHERE modulID = ?;"
         return self.manipulieren(sql, (modul_id,))
-    
+
     def einstellungen_verwalten(self, aktion: str, daten: tuple = None) -> bool:
         """
         Verwaltet die Einstellungen der Datenbank (Aktualisieren oder Löschen).
@@ -321,7 +342,7 @@ class DatenbankZugriff:
         Aktionen:
         - "UPDATE": Aktualisiert die Studiengangsdaten
         - "DELETE": Löscht die gesamte Datenbank
-        
+
         Parameter:
         - daten (tuple): (studiengangName, startDatumStudium, urlaubsSemester, zeitModell) für UPDATE
         """
@@ -340,6 +361,7 @@ class DatenbankZugriff:
 
         elif aktion.upper() == "DELETE":
             import os
+
             try:
                 self.trennen()
                 os.remove(self.db_pfad)
@@ -352,17 +374,17 @@ class DatenbankZugriff:
         else:
             self.logger.error(f"❌ Ungültige Aktion: {aktion}")
             return False
-        
+
     def aktualisiere_studienfortschritt(self):
         """
         @brief Aktualisiert die Studienfortschrittsdaten in der Tabelle `verlauf`.
 
-        Diese Methode überprüft den aktuellen Status der Module und aktualisiert 
-        die Studienfortschrittsstatistik in der `verlauf`-Tabelle. Falls für das 
+        Diese Methode überprüft den aktuellen Status der Module und aktualisiert
+        die Studienfortschrittsstatistik in der `verlauf`-Tabelle. Falls für das
         aktuelle Datum noch kein Eintrag existiert, wird ein neuer Datensatz erstellt.
 
-        @note Diese Methode zählt die Module in den verschiedenen Statuskategorien 
-            ("Offen", "In Bearbeitung", "Abgeschlossen") und speichert die Ergebnisse 
+        @note Diese Methode zählt die Module in den verschiedenen Statuskategorien
+            ("Offen", "In Bearbeitung", "Abgeschlossen") und speichert die Ergebnisse
             in der Datenbank.
 
         @exception sqlite3.Error Falls ein Fehler bei der Datenbankaktualisierung auftritt.
@@ -396,6 +418,6 @@ class DatenbankZugriff:
 
             self.verbindung.commit()
             self.logger.info("✅ Studienfortschritt erfolgreich aktualisiert.")
-        
+
         except sqlite3.Error as e:
             self.logger.error(f"❌ Fehler beim Aktualisieren des Studienfortschritts: {e}")

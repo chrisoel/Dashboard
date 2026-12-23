@@ -3,10 +3,10 @@
 @brief Modul für den Startbildschirm der Anwendung.
 
 Dieses Modul stellt die grafische Benutzeroberfläche für den Startbildschirm bereit.
-Falls der Benutzer noch keinen Studienstart eingegeben hat, wird eine Eingabemaske 
+Falls der Benutzer noch keinen Studienstart eingegeben hat, wird eine Eingabemaske
 angezeigt. Ansonsten werden die aktuellen Studiengangsdaten dargestellt.
 
-Der Benutzer kann seinen Studiengangsnamen, das Startdatum, Urlaubssemester und das 
+Der Benutzer kann seinen Studiengangsnamen, das Startdatum, Urlaubssemester und das
 Zeitmodell eingeben. Die Daten werden validiert und in der Datenbank gespeichert.
 
 @author CHOE
@@ -26,8 +26,8 @@ class Startbildschirm(ttk.Frame):
     """
     @brief GUI-Komponente für den Startbildschirm.
 
-    Diese Klasse verwaltet den Startbildschirm der Anwendung. Falls der Benutzer 
-    noch keinen Studienstart eingegeben hat, wird eine Eingabemaske angezeigt. 
+    Diese Klasse verwaltet den Startbildschirm der Anwendung. Falls der Benutzer
+    noch keinen Studienstart eingegeben hat, wird eine Eingabemaske angezeigt.
     Ansonsten wird eine Tabelle mit den gespeicherten Studiendaten angezeigt.
 
     @extends ttk.Frame
@@ -48,7 +48,7 @@ class Startbildschirm(ttk.Frame):
         self.zeitmodell_map = {
             "Vollzeit": "Vollzeit",
             "Teilzeit I": "TeilzeitI",
-            "Teilzeit II": "TeilzeitII"
+            "Teilzeit II": "TeilzeitII",
         }
 
         self.logger.info("📌 Startbildschirm geladen.")
@@ -96,7 +96,7 @@ class Startbildschirm(ttk.Frame):
         """
         @brief Zeigt das Eingabeformular für den Studienstart an.
 
-        Der Benutzer kann hier seinen Studiengangsnamen, das Startdatum, 
+        Der Benutzer kann hier seinen Studiengangsnamen, das Startdatum,
         Urlaubssemester und das Zeitmodell auswählen.
         """
         frame = ttk.Frame(self)
@@ -149,10 +149,14 @@ class Startbildschirm(ttk.Frame):
         vars_ = [tk.BooleanVar() for _ in range(2)]
 
         for i, var in enumerate(vars_):
-            ttk.Checkbutton(frame, text=f"Urlaubssemester {i+1}", variable=var, command=self.update_urlaubssemester).pack(pady=2)
+            ttk.Checkbutton(
+                frame,
+                text=f"Urlaubssemester {i + 1}",
+                variable=var,
+                command=self.update_urlaubssemester,
+            ).pack(pady=2)
 
         return vars_
-
 
     def erstelle_zeitmodell_dropdown(self, frame):
         """
@@ -176,7 +180,9 @@ class Startbildschirm(ttk.Frame):
         """
         aktive = [var for var in self.urlaubssemester_vars if var.get()]
         if len(aktive) > 2:
-            self.logger.warning("⚠️ Mehr als 2 Urlaubssemester gewählt, deaktiviere zuletzt aktivierten.")
+            self.logger.warning(
+                "⚠️ Mehr als 2 Urlaubssemester gewählt, deaktiviere zuletzt aktivierten."
+            )
             for var in reversed(self.urlaubssemester_vars):
                 if var.get():
                     var.set(False)
@@ -207,14 +213,16 @@ class Startbildschirm(ttk.Frame):
             self.master.ansicht_wechseln(AnsichtTyp.MODULUEBERSICHT)
         else:
             self.logger.error("❌ Fehler beim Speichern des Studienstarts.")
-            messagebox.showerror("Fehler", "Es gab ein Problem beim Speichern der Daten. Bitte erneut versuchen.")
+            messagebox.showerror(
+                "Fehler", "Es gab ein Problem beim Speichern der Daten. Bitte erneut versuchen."
+            )
 
     def validiere_eingaben(self, studiengang, zeitmodell, datum_text):
         """
         @brief Überprüft die Benutzereingaben auf Fehler.
 
-        Diese Methode überprüft, ob alle erforderlichen Eingaben für den Studienstart 
-        korrekt sind. Falls eine Eingabe fehlt oder fehlerhaft ist, wird eine entsprechende 
+        Diese Methode überprüft, ob alle erforderlichen Eingaben für den Studienstart
+        korrekt sind. Falls eine Eingabe fehlt oder fehlerhaft ist, wird eine entsprechende
         Fehlermeldung angezeigt.
 
         @param studiengang Der eingegebene Studiengangsname als String.

@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 import tkinter as tk
@@ -41,7 +42,7 @@ class Dashboard(tk.Tk):
     def navigation_erstellen(self):
         """Erstellt die Navigationsleiste (ohne den Startbildschirm)."""
         if self.navigation:
-            return 
+            return
 
         self.navigation = ttk.Frame(self, width=200)
         self.navigation.pack(side=tk.LEFT, fill=tk.Y)
@@ -50,7 +51,7 @@ class Dashboard(tk.Tk):
             button = ttk.Button(
                 self.navigation,
                 text=ansicht.value,
-                command=lambda ansicht=ansicht: self.ansicht_wechseln(ansicht)
+                command=lambda ansicht=ansicht: self.ansicht_wechseln(ansicht),
             )
             button.pack(fill=tk.X)
 

@@ -1,12 +1,14 @@
 # tests/test_logik.py
 import sys
 import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../dashboard')))
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../dashboard")))
 
 import pytest
 from pathlib import Path
 
 from dashboard.logik import Logik
+
 
 @pytest.fixture(scope="function")
 def logik_test():
@@ -31,8 +33,9 @@ def logik_test():
 
 def test_logik_verbindung(logik_test):
     """Testet, ob die Logik-Schicht erfolgreich gestartet wird."""
-    assert logik_test.datenbank.verbindung is not None, \
+    assert logik_test.datenbank.verbindung is not None, (
         "Die Verbindung zur Datenbank sollte bestehen."
+    )
 
 
 def test_view_erstellung(logik_test):
@@ -74,10 +77,13 @@ def test_modul_insert_und_lesen_ueber_moduluebersicht(logik_test):
     logik_test.datenbank.initialisieren()
 
     # Zuerst: Studiengang speichern (damit wir SemesterID über 'semester_vorbereiten' haben)
-    logik_test.datenbank.manipulieren("""
+    logik_test.datenbank.manipulieren(
+        """
         INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
         VALUES (?, ?, ?, ?, ?);
-    """, ("Informatik", "2022-10-01", 0, "Vollzeit", 1))
+    """,
+        ("Informatik", "2022-10-01", 0, "Vollzeit", 1),
+    )
 
     # Hole studiengangID
     studiengang_id = logik_test.datenbank.abfragen("SELECT studiengangID FROM studiengang;")[0][0]
@@ -88,8 +94,7 @@ def test_modul_insert_und_lesen_ueber_moduluebersicht(logik_test):
     # Nun existiert mindestens SemesterID = 1 => Wir fügen ein Modul ein:
     # set_moduluebersicht_ansicht_daten("INSERT", (semester_id, modul_name, kuerzel, status, ects, startdatum))
     erfolg = logik_test.set_moduluebersicht_ansicht_daten(
-        "INSERT",
-        (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
+        "INSERT", (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
     )
     assert erfolg, "Das Einfügen des Moduls sollte erfolgreich sein."
 
@@ -98,7 +103,9 @@ def test_modul_insert_und_lesen_ueber_moduluebersicht(logik_test):
     assert len(ergebnis) == 1, "Es sollte genau ein Modul in der 'moduluebersicht' stehen."
     # Spalten in 'moduluebersicht' sind laut ansichten.yaml:
     # (m.modulID, s.semesterNR, m.modulName, m.modulKuerzel, m.modulStatus, m.modulEctsPunkte, m.modulStart)
-    assert ergebnis[0][2] == "Softwareentwicklung", "Der Modulname sollte 'Softwareentwicklung' sein."
+    assert ergebnis[0][2] == "Softwareentwicklung", (
+        "Der Modulname sollte 'Softwareentwicklung' sein."
+    )
     assert ergebnis[0][3] == "SE1", "Das Kürzel sollte 'SE1' sein."
 
 
@@ -109,26 +116,27 @@ def test_modul_update(logik_test):
     logik_test.datenbank.initialisieren()
 
     # Studiengang und Semester anlegen
-    logik_test.datenbank.manipulieren("""
+    logik_test.datenbank.manipulieren(
+        """
         INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
         VALUES (?, ?, ?, ?, ?);
-    """, ("Informatik", "2022-10-01", 0, "Vollzeit", 1))
+    """,
+        ("Informatik", "2022-10-01", 0, "Vollzeit", 1),
+    )
     studiengang_id = logik_test.datenbank.abfragen("SELECT studiengangID FROM studiengang;")[0][0]
     logik_test.datenbank.semester_vorbereiten(studiengang_id)
 
     # Modul anlegen
     logik_test.set_moduluebersicht_ansicht_daten(
-        "INSERT",
-        (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
+        "INSERT", (1, "Softwareentwicklung", "SE1", "Offen", 5, "2023-10-01")
     )
     # modulID ermitteln
     modul_id = logik_test.datenbank.abfragen("SELECT modulID FROM modul;")[0][0]
 
-    # Modul aktualisieren: 
+    # Modul aktualisieren:
     # set_moduluebersicht_ansicht_daten("UPDATE", (modul_id, modul_name, kuerzel, status, ects, startdatum))
     erfolg = logik_test.set_moduluebersicht_ansicht_daten(
-        "UPDATE",
-        (modul_id, "Softwareentwicklung II", "SE2", "Abgeschlossen", 10, "2023-12-01")
+        "UPDATE", (modul_id, "Softwareentwicklung II", "SE2", "Abgeschlossen", 10, "2023-12-01")
     )
     assert erfolg, "Das Aktualisieren des Moduls sollte erfolgreich sein."
 

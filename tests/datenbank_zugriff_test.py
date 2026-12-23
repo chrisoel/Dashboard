@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 from dashboard.datenbank_zugriff import DatenbankZugriff
 
+
 @pytest.fixture(scope="function")
 def db_test():
     """Fixture zum Erstellen einer neuen Test-Datenbank für jeden Test."""
@@ -54,8 +55,9 @@ def test_daten_einfuegen_und_abfragen(db_test):
     """
     ergebnis = db_test.abfragen(sql_select, ("Informatik",))
     assert len(ergebnis) == 1, "Die Abfrage sollte genau einen Eintrag zurückgeben."
-    assert ergebnis[0] == ("Informatik", "2022-10-01", 0), \
+    assert ergebnis[0] == ("Informatik", "2022-10-01", 0), (
         "Die abgefragten Daten stimmen nicht mit den eingefügten überein."
+    )
 
 
 def test_mehrere_datensaetze_einfuegen_und_abfragen(db_test):
@@ -72,8 +74,10 @@ def test_mehrere_datensaetze_einfuegen_und_abfragen(db_test):
         assert db_test.manipulieren(sql_insert, eintrag)
 
     ergebnis = db_test.abfragen("SELECT COUNT(*) FROM studiengang;")
-    assert ergebnis[0][0] == len(daten), \
+    assert ergebnis[0][0] == len(daten), (
         "Die Anzahl der Einträge sollte mit der Anzahl der eingefügten übereinstimmen."
+    )
+
 
 def test_datenbank_trennen_und_verbinden(db_test):
     """Testet, ob die Datenbank korrekt getrennt und wieder verbunden wird."""
@@ -81,7 +85,9 @@ def test_datenbank_trennen_und_verbinden(db_test):
     assert db_test.verbindung is None, "Die Verbindung sollte nach dem Trennen None sein."
 
     db_test.verbinden()
-    assert db_test.verbindung is not None, "Die Verbindung sollte nach dem erneuten Verbinden nicht None sein."
+    assert db_test.verbindung is not None, (
+        "Die Verbindung sollte nach dem erneuten Verbinden nicht None sein."
+    )
 
 
 def test_sql_injection_schutz(db_test):
@@ -96,31 +102,28 @@ def test_daten_aktualisieren(db_test):
     """Testet das Aktualisieren eines Datensatzes."""
     db_test.manipulieren(
         "INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint) VALUES (?, ?, ?, ?, ?);",
-        ("Medizintechnik", "2023-01-01", 0, "Vollzeit", 42)
+        ("Medizintechnik", "2023-01-01", 0, "Vollzeit", 42),
     )
     erfolg = db_test.manipulieren(
-        "UPDATE studiengang SET zeitModell = ? WHERE uniqueConstraint = ?;",
-        ("TeilzeitI", 42)
+        "UPDATE studiengang SET zeitModell = ? WHERE uniqueConstraint = ?;", ("TeilzeitI", 42)
     )
     assert erfolg, "Das Update sollte erfolgreich sein."
 
     ergebnis = db_test.abfragen(
         "SELECT zeitModell FROM studiengang WHERE uniqueConstraint = ?;", (42,)
     )
-    assert ergebnis[0][0] == "TeilzeitI", \
+    assert ergebnis[0][0] == "TeilzeitI", (
         "Das 'zeitModell' sollte erfolgreich auf 'TeilzeitI' aktualisiert worden sein."
+    )
 
 
 def test_daten_loeschen(db_test):
     """Testet das Löschen eines Datensatzes."""
     db_test.manipulieren(
         "INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint) VALUES (?, ?, ?, ?, ?);",
-        ("Test-Studiengang", "2023-01-01", 0, "Vollzeit", 99)
+        ("Test-Studiengang", "2023-01-01", 0, "Vollzeit", 99),
     )
-    erfolg = db_test.manipulieren(
-        "DELETE FROM studiengang WHERE uniqueConstraint = ?;",
-        (99,)
-    )
+    erfolg = db_test.manipulieren("DELETE FROM studiengang WHERE uniqueConstraint = ?;", (99,))
     assert erfolg, "Das Löschen sollte erfolgreich sein."
 
     ergebnis = db_test.abfragen("SELECT * FROM studiengang WHERE uniqueConstraint = ?;", (99,))

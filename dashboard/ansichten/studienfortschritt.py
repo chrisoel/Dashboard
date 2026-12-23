@@ -2,8 +2,8 @@
 @file studienfortschritt.py
 @brief Modul zur Visualisierung des Studienfortschritts.
 
-Dieses Modul stellt eine grafische Oberfläche bereit, um den Fortschritt des Studiums 
-über die Zeit zu visualisieren. Die Daten werden aus der Datenbank geladen und 
+Dieses Modul stellt eine grafische Oberfläche bereit, um den Fortschritt des Studiums
+über die Zeit zu visualisieren. Die Daten werden aus der Datenbank geladen und
 in einem Liniendiagramm dargestellt.
 
 @author CHOE
@@ -36,7 +36,7 @@ class Studienfortschritt(ttk.Frame):
         """
         @brief Initialisiert das Studienfortschritt-Widget.
 
-        Erstellt die grafische Oberfläche für die Anzeige des Studienfortschritts 
+        Erstellt die grafische Oberfläche für die Anzeige des Studienfortschritts
         und lädt die Verlaufsdaten aus der Datenbank.
 
         @param master Das Hauptfenster (tkinter Parent Widget).
@@ -94,7 +94,7 @@ class Studienfortschritt(ttk.Frame):
         """
         @brief Erstellt das Diagramm für den Studienfortschritt.
 
-        Diese Methode visualisiert die Anzahl der offenen, in Bearbeitung befindlichen 
+        Diese Methode visualisiert die Anzahl der offenen, in Bearbeitung befindlichen
         und abgeschlossenen Module über die Zeit.
 
         @param x_werte Liste mit Datumseinträgen.
@@ -105,9 +105,33 @@ class Studienfortschritt(ttk.Frame):
         self.logger.info("📊 Erstelle Diagramm für Studienfortschritt...")
 
         fig, ax = plt.subplots(figsize=(8, 5))
-        ax.plot(x_werte, y_offen, marker="o", linestyle="-", label="Offene Module", color="red", alpha=0.8)
-        ax.plot(x_werte, y_bearbeitung, marker="s", linestyle="-", label="In Bearbeitung", color="orange", alpha=0.8)
-        ax.plot(x_werte, y_abgeschlossen, marker="^", linestyle="-", label="Abgeschlossen", color="green", alpha=0.8)
+        ax.plot(
+            x_werte,
+            y_offen,
+            marker="o",
+            linestyle="-",
+            label="Offene Module",
+            color="red",
+            alpha=0.8,
+        )
+        ax.plot(
+            x_werte,
+            y_bearbeitung,
+            marker="s",
+            linestyle="-",
+            label="In Bearbeitung",
+            color="orange",
+            alpha=0.8,
+        )
+        ax.plot(
+            x_werte,
+            y_abgeschlossen,
+            marker="^",
+            linestyle="-",
+            label="Abgeschlossen",
+            color="green",
+            alpha=0.8,
+        )
 
         # Layout
         ax.set_xlabel("Datum")

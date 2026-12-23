@@ -2,9 +2,9 @@
 @file zeitmanagement.py
 @brief Modul für die Verwaltung des Zeitmanagements innerhalb der Anwendung.
 
-Dieses Modul stellt eine grafische Oberfläche bereit, um den Fortschritt des 
-Studiums zu überwachen. Es zeigt Lernzeiten, Studienpensum und eine Prognose 
-des Studienendes an. Zudem werden Warnungen und Hinweise angezeigt, wenn das 
+Dieses Modul stellt eine grafische Oberfläche bereit, um den Fortschritt des
+Studiums zu überwachen. Es zeigt Lernzeiten, Studienpensum und eine Prognose
+des Studienendes an. Zudem werden Warnungen und Hinweise angezeigt, wenn das
 Lerntempo nicht im erwarteten Bereich liegt.
 
 @author CHOE
@@ -24,8 +24,8 @@ class Zeitmanagement(ttk.Frame):
     """
     @brief GUI-Komponente für das Zeitmanagement.
 
-    Diese Klasse ermöglicht die Anzeige des Studienfortschritts in Bezug auf geplante 
-    und geleistete Lernzeiten. Zudem berechnet sie das voraussichtliche Studienende 
+    Diese Klasse ermöglicht die Anzeige des Studienfortschritts in Bezug auf geplante
+    und geleistete Lernzeiten. Zudem berechnet sie das voraussichtliche Studienende
     und warnt den Nutzer, falls das Lerntempo zu gering ist.
 
     @extends ttk.Frame
@@ -35,7 +35,7 @@ class Zeitmanagement(ttk.Frame):
         """
         @brief Initialisiert das Zeitmanagement-Widget.
 
-        Erstellt die grafische Oberfläche für das Zeitmanagement und lädt die 
+        Erstellt die grafische Oberfläche für das Zeitmanagement und lädt die
         aktuellen Daten aus der Datenbank.
 
         @param master Das Hauptfenster (tkinter Parent Widget).
@@ -78,26 +78,32 @@ class Zeitmanagement(ttk.Frame):
         @brief Zeigt die Zeitmanagement-Daten in der GUI an.
 
         Diese Methode zeigt Informationen zum Studiengang, Zeitmodell und Studienstart an.
-        Zudem berechnet sie das voraussichtliche Studienende und erstellt ein 
+        Zudem berechnet sie das voraussichtliche Studienende und erstellt ein
         Diagramm zur Visualisierung der Lernzeiten.
 
-        @param daten Ein Tupel mit den Werten (studiengang, zeitmodell, studienstart, 
+        @param daten Ein Tupel mit den Werten (studiengang, zeitmodell, studienstart,
                      aktuelle_ects, module_gesamt).
         """
         studiengang, zeitmodell, studienstart, aktuelle_ects, module_gesamt = daten
 
         # GUI-Elemente
         ttk.Label(self.info_frame, text=f"📚 Studiengang: {studiengang}").pack(anchor="w", pady=2)
-        ttk.Label(self.info_frame, text=f"📅 Studienbeginn: {studienstart}").pack(anchor="w", pady=2)
+        ttk.Label(self.info_frame, text=f"📅 Studienbeginn: {studienstart}").pack(
+            anchor="w", pady=2
+        )
         ttk.Label(self.info_frame, text=f"📖 Zeitmodell: {zeitmodell}").pack(anchor="w", pady=2)
 
         # Berechnung des Studienfortschritts
-        geplante_stunden_pro_woche, aktuelle_ects_pro_woche, prognose_ende = self.berechne_studienpensum(
-            zeitmodell, studienstart, aktuelle_ects, module_gesamt
+        geplante_stunden_pro_woche, aktuelle_ects_pro_woche, prognose_ende = (
+            self.berechne_studienpensum(zeitmodell, studienstart, aktuelle_ects, module_gesamt)
         )
 
-        prognose_text = prognose_ende.strftime("%d.%m.%Y") if prognose_ende else "Unbekannt (kein Fortschritt)"
-        ttk.Label(self.info_frame, text=f"🎯 Erwartetes Studienende: {prognose_text}").pack(anchor="w", pady=2)
+        prognose_text = (
+            prognose_ende.strftime("%d.%m.%Y") if prognose_ende else "Unbekannt (kein Fortschritt)"
+        )
+        ttk.Label(self.info_frame, text=f"🎯 Erwartetes Studienende: {prognose_text}").pack(
+            anchor="w", pady=2
+        )
 
         # Diagramm erzeugen
         self.erstelle_wochenstunden_diagramm(geplante_stunden_pro_woche, aktuelle_ects_pro_woche)
@@ -120,10 +126,14 @@ class Zeitmanagement(ttk.Frame):
         ects_pro_semester = gesamt_ects / semesterdauer
         wochen_pro_semester = semesterdauer * 4
         stunden_pro_ects = 25  # IU Empfehlung: 25-30 Stunden pro 5 ECTS
-        geplante_stunden_pro_woche = (ects_pro_semester * stunden_pro_ects / 5) / wochen_pro_semester
+        geplante_stunden_pro_woche = (
+            ects_pro_semester * stunden_pro_ects / 5
+        ) / wochen_pro_semester
 
         if module_gesamt > 0 and aktuelle_ects > 0:
-            aktuelle_ects_pro_woche = aktuelle_ects / ((module_gesamt / semesterdauer) * wochen_pro_semester)
+            aktuelle_ects_pro_woche = aktuelle_ects / (
+                (module_gesamt / semesterdauer) * wochen_pro_semester
+            )
         else:
             aktuelle_ects_pro_woche = 0
 
@@ -135,7 +145,6 @@ class Zeitmanagement(ttk.Frame):
 
         return geplante_stunden_pro_woche, aktuelle_ects_pro_woche, prognose_ende
 
-
     def erstelle_wochenstunden_diagramm(self, geplante_stunden, aktuelle_stunden):
         """
         @brief Erstellt ein Balkendiagramm für geplante und tatsächliche Lernzeiten.
@@ -144,8 +153,11 @@ class Zeitmanagement(ttk.Frame):
         @param aktuelle_stunden Tatsächlich geleistete Lernstunden pro Woche.
         """
         fig, ax = plt.subplots(figsize=(6, 4))
-        ax.bar(["Geplante Stunden", "Geleistete Stunden"], [geplante_stunden, aktuelle_stunden], 
-               color=["blue", "green"])
+        ax.bar(
+            ["Geplante Stunden", "Geleistete Stunden"],
+            [geplante_stunden, aktuelle_stunden],
+            color=["blue", "green"],
+        )
         ax.set_ylabel("Stunden/Woche")
         ax.set_title("Vergleich: Geplante vs. Geleistete Lernstunden")
 
@@ -164,11 +176,19 @@ class Zeitmanagement(ttk.Frame):
         @param aktuelle_stunden Tatsächlich erfasste Lernzeit pro Woche.
         """
         if aktuelle_stunden == 0:
-            messagebox.showwarning("🚨 Achtung", "Es wurde noch kein Fortschritt erfasst. Bitte Module abschließen.")
+            messagebox.showwarning(
+                "🚨 Achtung", "Es wurde noch kein Fortschritt erfasst. Bitte Module abschließen."
+            )
             self.logger.warning("⚠️ Keine ECTS bisher abgeschlossen.")
         elif aktuelle_stunden < geplante_stunden * 0.8:
-            messagebox.showwarning("⚠️ Warnung", "Ihr aktuelles Lerntempo liegt unter dem Plan! Erwägen Sie, mehr Lernzeit einzuplanen.")
+            messagebox.showwarning(
+                "⚠️ Warnung",
+                "Ihr aktuelles Lerntempo liegt unter dem Plan! Erwägen Sie, mehr Lernzeit einzuplanen.",
+            )
             self.logger.warning("⚠️ Nutzer lernt langsamer als geplant.")
         elif aktuelle_stunden > geplante_stunden * 1.2:
-            messagebox.showinfo("🎯 Hinweis", "Sie liegen über dem geplanten Tempo! Möglicherweise können Sie Ihr Studium früher abschließen.")
+            messagebox.showinfo(
+                "🎯 Hinweis",
+                "Sie liegen über dem geplanten Tempo! Möglicherweise können Sie Ihr Studium früher abschließen.",
+            )
             self.logger.info("✅ Nutzer ist schneller als geplant.")
