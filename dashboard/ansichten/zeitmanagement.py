@@ -20,8 +20,8 @@ from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 
 if TYPE_CHECKING:
     from dashboard.dashboard_gui import Dashboard
@@ -163,7 +163,9 @@ class Zeitmanagement(ttk.Frame):
         @param geplante_stunden Geplante Lernstunden pro Woche.
         @param aktuelle_stunden Tatsächlich geleistete Lernstunden pro Woche.
         """
-        fig, ax = plt.subplots(figsize=(6, 4))
+        # Figure statt pyplot: pyplot öffnet je Diagramm ein eigenes, verstecktes Fenster
+        fig = Figure(figsize=(6, 4))
+        ax = fig.subplots()
         ax.bar(
             ["Geplante Stunden", "Geleistete Stunden"],
             [geplante_stunden, aktuelle_stunden],

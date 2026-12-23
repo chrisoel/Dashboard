@@ -20,8 +20,8 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any
 
 import matplotlib.dates as mdates
-import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 if TYPE_CHECKING:
@@ -118,7 +118,9 @@ class Studienfortschritt(ttk.Frame):
         """
         self.logger.info("📊 Erstelle Diagramm für Studienfortschritt...")
 
-        fig, ax = plt.subplots(figsize=(8, 5))
+        # Figure statt pyplot: pyplot öffnet je Diagramm ein eigenes, verstecktes Fenster
+        fig = Figure(figsize=(8, 5))
+        ax = fig.subplots()
         for y_werte, marker, bezeichnung, farbe in (
             (y_offen, "o", "Offene Module", "red"),
             (y_bearbeitung, "s", "In Bearbeitung", "orange"),
@@ -143,8 +145,9 @@ class Studienfortschritt(ttk.Frame):
 
         # Datum formatieren
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
-        ax.xaxis.set_major_locator(mdates.DayLocator(interval=max(1, len(x_werte) // 10)))
-        plt.xticks(rotation=45)
+        tage = (x_werte[-1] - x_werte[0]).days + 1
+        ax.xaxis.set_major_locator(mdates.DayLocator(interval=max(1, tage // 10)))
+        ax.tick_params(axis="x", labelrotation=45)
 
         # Nur ganze Zahlen auf der Y-Achse
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))

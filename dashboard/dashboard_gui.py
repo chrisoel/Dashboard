@@ -39,6 +39,7 @@ class Dashboard(tk.Tk):
         super().__init__()
         self.title("IU Dashboard")
         self.geometry("800x600")
+        self.protocol("WM_DELETE_WINDOW", self.beenden)
 
         self.logger = logging.getLogger("Dashboard")
         self.logik = Logik(db_pfad)
@@ -90,7 +91,8 @@ class Dashboard(tk.Tk):
     def ansicht_wechseln(self, ansicht: AnsichtTyp) -> None:
         """Wechselt die Ansicht und zeigt Navigation nach Studienstart an."""
         if self.aktuelle_ansicht:
-            self.aktuelle_ansicht.pack_forget()
+            self.ansicht_schliessen(self.aktuelle_ansicht)
+            self.aktuelle_ansicht = None
 
         if ansicht == AnsichtTyp.MODULUEBERSICHT and not self.navigation:
             self.logger.info("🔄 Wechsel zur Modulübersicht -> Navigationsleiste aktivieren.")
@@ -101,6 +103,12 @@ class Dashboard(tk.Tk):
         self.aktuelle_ansicht.pack(fill=tk.BOTH, expand=True)
 
         self.logger.info(f"🔄 Wechsel zur Ansicht: {ansicht.value}")
+
+    def ansicht_schliessen(self, ansicht: Ansicht) -> None:
+        """Blendet eine Ansicht aus und gibt sie frei, sofern kein Dialog mehr offen ist."""
+        ansicht.pack_forget()
+        if not any(isinstance(kind, tk.Toplevel) for kind in ansicht.winfo_children()):
+            ansicht.destroy()
 
     def beenden(self) -> None:
         """Beendet die Anwendung und trennt die Datenbankverbindung."""
