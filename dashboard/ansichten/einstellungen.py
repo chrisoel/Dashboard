@@ -3,7 +3,7 @@
 @brief Modul zur Verwaltung der Anwendungseinstellungen.
 
 Dieses Modul stellt eine grafische Benutzeroberfläche für die Verwaltung von Einstellungen bereit.
-Der Benutzer kann seinen Studiengang, das Startdatum, Urlaubssemester und das Zeitmodell ändern 
+Der Benutzer kann seinen Studiengang, das Startdatum, Urlaubssemester und das Zeitmodell ändern
 und speichern. Zudem besteht die Möglichkeit, die gesamte Datenbank zu löschen.
 
 Die Daten werden in der Datenbank gespeichert und bei jedem Start der Anwendung geladen.
@@ -13,11 +13,19 @@ Die Daten werden in der Datenbank gespeichert und bei jedem Start der Anwendung 
 @version 1.0
 """
 
+from __future__ import annotations
 
-import tkinter as tk
-from tkinter import ttk, messagebox
-from tkcalendar import Calendar
 import logging
+import tkinter as tk
+from tkinter import messagebox, ttk
+from typing import TYPE_CHECKING
+
+from tkcalendar import Calendar
+
+from dashboard.zeitmodelle import ZEITMODELLE
+
+if TYPE_CHECKING:
+    from dashboard.dashboard_gui import Dashboard
 
 
 class Einstellungen(ttk.Frame):
@@ -30,57 +38,54 @@ class Einstellungen(ttk.Frame):
     @extends ttk.Frame
     """
 
-    def __init__(self, master):
+    def __init__(self, master: Dashboard) -> None:
         """
         @brief Initialisiert das Einstellungen-Widget.
 
-        Erstellt die grafische Oberfläche und lädt die gespeicherten Einstellungen aus der Datenbank.
+        Erstellt die grafische Oberfläche und lädt die gespeicherten Einstellungen aus der
+        Datenbank.
 
         @param master Das Hauptfenster (tkinter Parent Widget).
         """
         super().__init__(master)
-        self.master = master
+        self.master: Dashboard = master
         self.logger = logging.getLogger("Einstellungen")
-        
-        self.zeitmodell_map = {
-            "Vollzeit": "Vollzeit",
-            "Teilzeit I": "TeilzeitI",
-            "Teilzeit II": "TeilzeitII"
-        }
 
         self.logger.info("📌 Einstellungen geladen.")
-        
+
         self.daten = self.master.logik.get_einstellungen_ansicht_daten()
 
         self.erstelle_gui()
         self.update_idletasks()
         self.lade_daten()
 
-    def erstelle_gui(self):
-            """
-            @brief Erstellt das GUI-Layout für die Einstellungen.
+    def erstelle_gui(self) -> None:
+        """
+        @brief Erstellt das GUI-Layout für die Einstellungen.
 
-            Fügt Eingabefelder für den Studiengang, Startdatum, Urlaubssemester und das Zeitmodell hinzu.
-            Zudem werden Buttons zum Speichern und Löschen der Datenbank erstellt.
-            """
-            ttk.Label(self, text="⚙️ Einstellungen", font=("Arial", 16)).pack(pady=10)
+        Fügt Eingabefelder für den Studiengang, Startdatum, Urlaubssemester und das Zeitmodell
+        hinzu. Zudem werden Buttons zum Speichern und Löschen der Datenbank erstellt.
+        """
+        ttk.Label(self, text="⚙️ Einstellungen", font=("Arial", 16)).pack(pady=10)
 
-            self.frame = ttk.Frame(self)
-            self.frame.pack(pady=10)
+        self.frame = ttk.Frame(self)
+        self.frame.pack(pady=10)
 
-            self.studiengang_entry = self.erzeuge_textfeld("📚 Studiengang:", 0)
-            self.kalender = self.erzeuge_kalender("📅 Startdatum:", 1)
+        self.studiengang_entry = self.erzeuge_textfeld("📚 Studiengang:", 0)
+        self.kalender = self.erzeuge_kalender("📅 Startdatum:", 1)
 
-            self.urlaub_var1 = tk.IntVar()
-            self.urlaub_var2 = tk.IntVar()
-            self.erzeuge_checkbuttons("🏖️ Urlaubssemester:", 2, self.urlaub_var1, self.urlaub_var2)
+        self.urlaub_var1 = tk.IntVar()
+        self.urlaub_var2 = tk.IntVar()
+        self.erzeuge_checkbuttons("🏖️ Urlaubssemester:", 2, self.urlaub_var1, self.urlaub_var2)
 
-            self.zeitmodell_var = tk.StringVar()
-            self.zeitmodell_combobox = self.erzeuge_dropdown("⏳ Zeitmodell:", 4, list(self.zeitmodell_map.keys()), self.zeitmodell_var)
+        self.zeitmodell_var = tk.StringVar()
+        self.zeitmodell_combobox = self.erzeuge_dropdown(
+            "⏳ Zeitmodell:", 4, list(ZEITMODELLE), self.zeitmodell_var
+        )
 
-            self.erzeuge_buttons()
+        self.erzeuge_buttons()
 
-    def erzeuge_textfeld(self, label_text, row):
+    def erzeuge_textfeld(self, label_text: str, row: int) -> ttk.Entry:
         """
         @brief Erzeugt ein Label mit einem Eingabefeld.
 
@@ -93,7 +98,7 @@ class Einstellungen(ttk.Frame):
         entry.grid(row=row, column=1, padx=5, pady=5)
         return entry
 
-    def erzeuge_kalender(self, label_text, row):
+    def erzeuge_kalender(self, label_text: str, row: int) -> Calendar:
         """
         @brief Erzeugt ein Label mit einem Kalender-Widget zur Datumsauswahl.
 
@@ -106,7 +111,9 @@ class Einstellungen(ttk.Frame):
         kalender.grid(row=row, column=1, padx=5, pady=5)
         return kalender
 
-    def erzeuge_checkbuttons(self, label_text, row, var1, var2):
+    def erzeuge_checkbuttons(
+        self, label_text: str, row: int, var1: tk.IntVar, var2: tk.IntVar
+    ) -> None:
         """
         @brief Erzeugt zwei Checkboxen zur Auswahl von Urlaubssemestern.
 
@@ -116,10 +123,16 @@ class Einstellungen(ttk.Frame):
         @param var2 Boolean-Variable für die zweite Checkbox.
         """
         ttk.Label(self.frame, text=label_text).grid(row=row, column=0, padx=5, pady=5, sticky="w")
-        ttk.Checkbutton(self.frame, text="Urlaubssemester 1", variable=var1).grid(row=row, column=1, sticky="w")
-        ttk.Checkbutton(self.frame, text="Urlaubssemester 2", variable=var2).grid(row=row + 1, column=1, sticky="w")
+        ttk.Checkbutton(self.frame, text="Urlaubssemester 1", variable=var1).grid(
+            row=row, column=1, sticky="w"
+        )
+        ttk.Checkbutton(self.frame, text="Urlaubssemester 2", variable=var2).grid(
+            row=row + 1, column=1, sticky="w"
+        )
 
-    def erzeuge_dropdown(self, label_text, row, values, variable):
+    def erzeuge_dropdown(
+        self, label_text: str, row: int, values: list[str], variable: tk.StringVar
+    ) -> ttk.Combobox:
         """
         @brief Erzeugt ein Dropdown-Menü für die Auswahl eines Wertes.
 
@@ -134,31 +147,31 @@ class Einstellungen(ttk.Frame):
         combobox.grid(row=row, column=1, padx=5, pady=5)
         combobox.current(0)
         return combobox
-    
-    def get_gui_zeitmodell(self, db_value):
+
+    def get_gui_zeitmodell(self, db_value: str) -> str:
         """
         @brief Konvertiert das Zeitmodell aus der Datenbank in eine GUI-lesbare Form.
 
         @param db_value Der in der Datenbank gespeicherte Wert.
         @return Die GUI-Darstellung des Zeitmodells.
         """
-        return {v: k for k, v in self.zeitmodell_map.items()}.get(db_value, "Vollzeit")
-    
-    def get_db_zeitmodell(self, gui_value):
+        return {v: k for k, v in ZEITMODELLE.items()}.get(db_value, "Vollzeit")
+
+    def get_db_zeitmodell(self, gui_value: str) -> str:
         """
         @brief Konvertiert das Zeitmodell aus der GUI in die Datenbank-Darstellung.
 
         @param gui_value Der vom Benutzer ausgewählte Wert.
         @return Die Datenbank-Darstellung des Zeitmodells.
         """
-        return self.zeitmodell_map.get(gui_value, "Vollzeit")
+        return ZEITMODELLE.get(gui_value, "Vollzeit")
 
-    def erzeuge_buttons(self):
+    def erzeuge_buttons(self) -> None:
         """
         @brief Erstellt die Steuerungsbuttons für die Einstellungen.
 
-        Diese Methode erzeugt die Buttons zur Steuerung der Einstellungen, 
-        einschließlich eines Speicher-Buttons für Änderungen und eines Lösch-Buttons 
+        Diese Methode erzeugt die Buttons zur Steuerung der Einstellungen,
+        einschließlich eines Speicher-Buttons für Änderungen und eines Lösch-Buttons
         für das Entfernen aller Daten.
 
         @details
@@ -169,14 +182,18 @@ class Einstellungen(ttk.Frame):
         button_frame = ttk.Frame(self)
         button_frame.pack(pady=10)
 
-        ttk.Button(button_frame, text="💾 Änderungen speichern", command=self.speichern).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="🗑️ Alle Daten löschen", command=self.datenbank_loeschen).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="💾 Änderungen speichern", command=self.speichern).pack(
+            side=tk.LEFT, padx=5
+        )
+        ttk.Button(button_frame, text="🗑️ Alle Daten löschen", command=self.datenbank_loeschen).pack(
+            side=tk.LEFT, padx=5
+        )
 
-    def lade_daten(self):
+    def lade_daten(self) -> None:
         """
         @brief Lädt gespeicherte Benutzerdaten in die GUI.
 
-        Diese Methode ruft die gespeicherten Einstellungen aus der Datenbank ab und 
+        Diese Methode ruft die gespeicherten Einstellungen aus der Datenbank ab und
         füllt die entsprechenden GUI-Elemente mit den gespeicherten Werten.
 
         @details
@@ -191,17 +208,17 @@ class Einstellungen(ttk.Frame):
         if not self.daten:
             return
 
-        self.studiengang_entry.insert(0, self.daten[0][0])
-        self.kalender.selection_set(self.daten[0][1])
+        studiengang, startdatum, urlaubssemester, zeitmodell = self.daten[0]
 
-        urlaubssemester = self.daten[0][2] if len(self.daten[0]) > 2 else 0
+        self.studiengang_entry.insert(0, studiengang)
+        self.kalender.selection_set(startdatum)
+
         self.urlaub_var1.set(1 if urlaubssemester >= 1 else 0)
         self.urlaub_var2.set(1 if urlaubssemester == 2 else 0)
 
-        zeitmodell_db = self.daten[0][3] if len(self.daten[0]) > 3 else "Vollzeit"
-        self.zeitmodell_combobox.set(self.get_gui_zeitmodell(zeitmodell_db))
+        self.zeitmodell_combobox.set(self.get_gui_zeitmodell(zeitmodell))
 
-    def speichern(self):
+    def speichern(self) -> None:
         """
         @brief Speichert die geänderten Einstellungen in die Datenbank.
 
@@ -227,24 +244,24 @@ class Einstellungen(ttk.Frame):
             self.logger.error("❌ Fehler beim Speichern der Änderungen.")
             messagebox.showerror("Fehler", "Änderungen konnten nicht gespeichert werden.")
 
-    def datenbank_loeschen(self):
+    def datenbank_loeschen(self) -> None:
         """
         @brief Löscht die gesamte Datenbank und beendet die Anwendung.
 
         Diese Methode fragt den Benutzer, ob die gesamte Datenbank gelöscht werden soll.
-        Falls der Benutzer bestätigt, wird der Löschvorgang ausgeführt und die Anwendung 
+        Falls der Benutzer bestätigt, wird der Löschvorgang ausgeführt und die Anwendung
         nach erfolgreicher Löschung beendet.
 
         @note Dieser Vorgang kann nicht rückgängig gemacht werden!
 
         @exception sqlite3.Error Falls ein Fehler beim Löschen der Datenbank auftritt.
         """
-        bestätigung = messagebox.askyesno(
-            "Bestätigung", 
-            "Möchten Sie wirklich alle Daten löschen?\nDies kann nicht rückgängig gemacht werden!"
+        bestaetigt = messagebox.askyesno(
+            "Bestätigung",
+            "Möchten Sie wirklich alle Daten löschen?\nDies kann nicht rückgängig gemacht werden!",
         )
-        
-        if not bestätigung:
+
+        if not bestaetigt:
             return
 
         self.logger.warning("⚠️ Datenbank wird gelöscht...")
@@ -252,7 +269,9 @@ class Einstellungen(ttk.Frame):
 
         if erfolg:
             self.logger.info("✅ Datenbank gelöscht. Anwendung wird beendet.")
-            messagebox.showinfo("Erfolg", "Datenbank gelöscht. Die Anwendung wird jetzt geschlossen.")
+            messagebox.showinfo(
+                "Erfolg", "Datenbank gelöscht. Die Anwendung wird jetzt geschlossen."
+            )
             self.master.beenden()
         else:
             self.logger.error("❌ Fehler beim Löschen der Datenbank.")

@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
 """
-Erstellt eine neue SQLite-Datenbank 'test_studienfortschritt.db' mit gleichem Tabellenaufbau 
-(weniger Constraints) und füllt sie mit Zufallsdaten, damit man z.B. im Studienfortschritt 
+Erstellt eine neue SQLite-Datenbank 'test_studienfortschritt.db' mit gleichem Tabellenaufbau
+(weniger Constraints) und füllt sie mit Zufallsdaten, damit man z.B. im Studienfortschritt
 eine mehrtägige Kurve sieht.
 """
 
-import os
-import sqlite3
-import random
 import datetime
+import random
+import sqlite3
 from pathlib import Path
 
-def erstelle_leere_db(db_path="test_studienfortschritt.db"):
+
+def erstelle_leere_db(db_path: str | Path = "test_studienfortschritt.db") -> sqlite3.Connection:
     """Legt eine neue DB an und entfernt alte, falls vorhanden."""
-    if Path(db_path).exists():
-        os.remove(db_path)
+    Path(db_path).unlink(missing_ok=True)
     return sqlite3.connect(db_path)
 
 
-def tabellen_erstellen_ohne_constraints(conn: sqlite3.Connection):
+def tabellen_erstellen_ohne_constraints(conn: sqlite3.Connection) -> None:
     """
-    Erstellt Tabellen ähnlich deiner YAML-Definition, aber 
-    mit vereinfachten Constraints. 
+    Erstellt Tabellen ähnlich deiner YAML-Definition, aber
+    mit vereinfachten Constraints.
     (Beispielhaft für studiengang, verlauf, modul etc.)
     """
     cursor = conn.cursor()
@@ -75,7 +74,7 @@ def tabellen_erstellen_ohne_constraints(conn: sqlite3.Connection):
     conn.commit()
 
 
-def beispieldaten_einfuegen(conn: sqlite3.Connection):
+def beispieldaten_einfuegen(conn: sqlite3.Connection) -> None:
     """
     Fügt Beispiel- und Zufallsdaten in die Tabellen ein,
     damit u.a. 'verlauf' mehrere Zeilen für unterschiedliche Zeitpunkte hat.
@@ -83,10 +82,13 @@ def beispieldaten_einfuegen(conn: sqlite3.Connection):
     cursor = conn.cursor()
 
     # 1) Studiengang-Dummy
-    cursor.execute("""
+    cursor.execute(
+        """
         INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell)
         VALUES (?, ?, ?, ?);
-    """, ("Informatik", "2023-10-01", 0, "Vollzeit"))
+    """,
+        ("Informatik", "2023-10-01", 0, "Vollzeit"),
+    )
 
     # 2) Zufallsdaten für 'verlauf' anlegen
     # Wir erzeugen z. B. 10 Einträge an 10 aufeinanderfolgenden Tagen
@@ -98,22 +100,23 @@ def beispieldaten_einfuegen(conn: sqlite3.Connection):
         modul_abgeschlossen = random.randint(0, 5)
 
         # Insert
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO verlauf (modulOffen, modulInBearbeitung, modulAbgeschlossen, zeitpunkt)
             VALUES (?, ?, ?, ?)
-        """, (
-            modul_offen,
-            modul_in_bearbeitung,
-            modul_abgeschlossen,
-            aktuelles_datum.isoformat()
-        ))
+        """,
+            (modul_offen, modul_in_bearbeitung, modul_abgeschlossen, aktuelles_datum.isoformat()),
+        )
 
     # 3) Ein paar Semester
     for sem_nr in range(1, 6):
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO semester (studiengangID, semesterNR, istUrlaubSemester)
             VALUES (1, ?, 0)
-        """, (sem_nr,))
+        """,
+            (sem_nr,),
+        )
 
     # 4) Ein paar Module - rein zufällig
     modul_namen = ["Mathe I", "Programmieren I", "Datenbanken", "Statistik", "Softwareentw."]
@@ -121,27 +124,34 @@ def beispieldaten_einfuegen(conn: sqlite3.Connection):
     for _ in range(8):
         sem = random.randint(1, 5)
         name = random.choice(modul_namen)
-        kurz = name[:3].upper() + str(random.randint(100,999))
-        ects = random.choice([5,10,15])
+        kurz = name[:3].upper() + str(random.randint(100, 999))
+        ects = random.choice([5, 10, 15])
         status = random.choice(status_liste)
-        startdt = (startdatum + datetime.timedelta(days=random.randint(0,60))).isoformat()
+        startdt = (startdatum + datetime.timedelta(days=random.randint(0, 60))).isoformat()
 
-        cursor.execute("""
-            INSERT INTO modul (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
+        cursor.execute(
+            """
+            INSERT INTO modul
+                (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
             VALUES (?, ?, ?, ?, ?, ?)
-        """, (sem, name, kurz, status, ects, startdt))
+        """,
+            (sem, name, kurz, status, ects, startdt),
+        )
 
     conn.commit()
 
 
-def main():
+def main() -> None:
     conn = erstelle_leere_db("test_studienfortschritt.db")
     try:
         tabellen_erstellen_ohne_constraints(conn)
         beispieldaten_einfuegen(conn)
 
         print("[INFO] Die neue DB 'test_studienfortschritt.db' wurde erstellt.")
-        print("[INFO] Tabellen ohne strenge Constraints angelegt und Beispiel-/Zufallsdaten eingefügt.")
+        print(
+            "[INFO] Tabellen ohne strenge Constraints angelegt "
+            "und Beispiel-/Zufallsdaten eingefügt."
+        )
         print("[INFO] Du kannst jetzt dein Dashboard damit verbinden.")
     finally:
         conn.close()

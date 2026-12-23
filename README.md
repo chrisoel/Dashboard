@@ -1,5 +1,10 @@
 # IU Dashboard - Studienverlaufs- und Fortschrittsmanagement
 
+[![CI](https://github.com/chrisoel/Dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisoel/Dashboard/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen)](pyproject.toml)
+[![Linter](https://img.shields.io/badge/Linter-ruff-blue)](pyproject.toml)
+[![Typprüfung](https://img.shields.io/badge/mypy-strict-blue)](pyproject.toml)
+
 > **Studienprojekt:** Dieses Projekt ist im Rahmen meines Studiums entstanden.
 
 ## Projektübersicht
@@ -73,6 +78,7 @@ Das Dashboard basiert auf einem **4-Schichten-Modell**, das eine klare Trennung 
 - **Tkinter:** Für die grafische Benutzeroberfläche.
 - **SQLite:** Datenbanklösung für persistente Datenspeicherung.
 - **Pytest:** Testframework zur Sicherstellung der Funktionalität.
+- **Ruff und mypy:** Linter, Formatierung und Typprüfung.
 - **Doxygen:** Automatische Dokumentationserstellung für den Code.
 
 ---
@@ -109,7 +115,7 @@ Das Dashboard basiert auf einem UML-Klassendiagramm, das die Entitäten `Studien
 ## Installation und Nutzung
 
 ### Voraussetzungen
-- Python 3.10 oder höher
+- Python 3.10 bis 3.13 (die festgelegten Versionen von `matplotlib` und `numpy` unterstützen 3.14 noch nicht)
 - Virtuelle Umgebung empfohlen: `venv`
 - Notwendige Bibliotheken sind in `requirements.txt` enthalten.
 
@@ -131,13 +137,23 @@ Das Dashboard basiert auf einem UML-Klassendiagramm, das die Entitäten `Studien
    ```
 4. **Dashboard starten:**
    ```bash
-   python main.py
+   python dashboard/dashboard_gui.py
    ```
 
-### Tests ausführen
+### Tests und Linter ausführen
+Die Entwicklungswerkzeuge stehen in `requirements-dev.txt`, ihre Einstellungen in `pyproject.toml`:
+
 ```bash
-pytest tests/
+pip install -r requirements-dev.txt
+pytest                 # Tests mit Testabdeckung (mindestens 100 %)
+ruff check .           # Linter
+ruff format --check .  # Formatierung
+mypy                   # Typprüfung
 ```
+
+- Die Tests öffnen echte Fenster. Ohne Bildschirm (z. B. auf einem Linux-Server) hilft `xvfb-run -a pytest`.
+- Alle Testdatenbanken liegen in temporären Ordnern, die eigene Datenbank unter `data/` bleibt unberührt.
+- Bei jedem Push und Pull Request laufen dieselben Prüfungen über GitHub Actions (`.github/workflows/ci.yml`).
 
 ---
 
@@ -176,11 +192,14 @@ Mit `--pyproject <Datei>` lässt sich zusätzlich die Wurzelkomponente (Name, Be
 ### Projektstruktur
 ```plaintext
 Dashboard/
-├── src/                # Quellcode
+├── .github/            # CI (GitHub Actions) und Dependabot
+├── dashboard/          # Quellcode
 ├── tests/              # Unit Tests
 ├── docs/               # Automatisch generierte Doxygen-Dokumentation
 ├── data/               # Datenbank & YAML-Dateien
 ├── requirements.txt    # Abhängigkeiten
+├── requirements-dev.txt # Entwicklungswerkzeuge
+├── pyproject.toml      # Einstellungen für Tests, Linter und Typprüfung
 ├── sbom.cdx.json       # SBOM (CycloneDX 1.7)
 ├── README.md           # Projektbeschreibung
 ├── Doxyfile            # Doxygen Konfiguration

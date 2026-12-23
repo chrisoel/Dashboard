@@ -1,0 +1,9 @@
+# Entwicklungswerkzeuge: Testabdeckung, Linter, Typprüfung
+# (pytest selbst steht in requirements.txt)
+# Installation: pip install -r requirements-dev.txt
+-r requirements.txt
+
+pytest-cov==7.1.0
+ruff==0.17.7
+mypy==2.5.0
+types-PyYAML==6.0.12.20261217

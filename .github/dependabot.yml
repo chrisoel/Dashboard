@@ -1,0 +1,18 @@
+# Hält die festgeschriebenen Abhängigkeiten und die GitHub Actions aktuell.
+# Nach einer Änderung an requirements.txt die SBOM neu erzeugen (siehe README).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      laufzeit:
+        patterns: [matplotlib, numpy, PyYAML, tkcalendar]
+      entwicklung:
+        patterns: ["*"]
+        exclude-patterns: [matplotlib, numpy, PyYAML, tkcalendar]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

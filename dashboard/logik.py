@@ -2,11 +2,11 @@
 @file logik.py
 @brief Zentrale Logik-Schicht der Anwendung.
 
-Dieses Modul stellt die Kernlogik der Anwendung bereit und verwaltet 
-den Zugriff auf die Datenbank. Es steuert die Interaktion zwischen der 
+Dieses Modul stellt die Kernlogik der Anwendung bereit und verwaltet
+den Zugriff auf die Datenbank. Es steuert die Interaktion zwischen der
 Datenbank und der GUI.
 
-Es enthält Methoden zur Verwaltung von Studiengängen, Modulen, Studienfortschritt, 
+Es enthält Methoden zur Verwaltung von Studiengängen, Modulen, Studienfortschritt,
 Zeitmanagement und Einstellungen.
 
 @author CHOE
@@ -15,19 +15,23 @@ Zeitmanagement und Einstellungen.
 """
 
 import logging
-from datenbank_zugriff import DatenbankZugriff
+from pathlib import Path
+from typing import Any
+
+from dashboard.datenbank_zugriff import DatenbankZugriff
+
 
 class Logik:
     """
     @class Logik
     @brief Enthält die zentrale Geschäftslogik der Anwendung.
 
-    Diese Klasse verwaltet die Kommunikation zwischen der grafischen Oberfläche 
-    und der Datenbank. Sie bietet Methoden zur Steuerung der Datenbankzugriffe 
+    Diese Klasse verwaltet die Kommunikation zwischen der grafischen Oberfläche
+    und der Datenbank. Sie bietet Methoden zur Steuerung der Datenbankzugriffe
     und zur Durchführung von CRUD-Operationen.
     """
 
-    def __init__(self, db_pfad=None):
+    def __init__(self, db_pfad: str | Path | None = None) -> None:
         """
         @brief Initialisiert die Logik-Schicht.
 
@@ -36,12 +40,12 @@ class Logik:
         """
         self.logger = logging.getLogger("Logik")
         self.datenbank = DatenbankZugriff(db_pfad=db_pfad)
-        
+
     def starten(self) -> bool:
         """
         @brief Startet die Logik-Schicht und verbindet zur Datenbank.
 
-        Diese Methode initialisiert die Logik-Schicht und stellt sicher, 
+        Diese Methode initialisiert die Logik-Schicht und stellt sicher,
         dass die Verbindung zur Datenbank hergestellt wird.
 
         @return True, wenn der Start erfolgreich war, sonst False.
@@ -57,7 +61,7 @@ class Logik:
         except Exception as e:
             self.logger.error(f"❌ Fehler beim Starten: {e}")
             return False
-    
+
     def beenden(self) -> None:
         """
         @brief Beendet die Logik-Schicht und trennt die Verbindung zur Datenbank.
@@ -67,12 +71,12 @@ class Logik:
         self.logger.info("⏹️ Beende Logik-Schicht...")
         self.datenbank.trennen()
         self.logger.info("✅ Logik-Schicht erfolgreich beendet.")
-    
-    def get_daten_ansicht(self, ansicht_name: str):
+
+    def get_daten_ansicht(self, ansicht_name: str) -> list[Any]:
         """
         @brief Ruft Daten für eine bestimmte Ansicht aus der Datenbank ab.
 
-        @param ansicht_name Name der Datenbanktabelle, aus der Daten geladen werden sollen.
+        @param ansicht_name Name der Datenbank-View, aus der Daten geladen werden sollen.
         @return Eine Liste mit den Ergebnissen der SQL-Abfrage oder eine leere Liste bei Fehlern.
         """
         sql = f"SELECT * FROM {ansicht_name};"
@@ -84,8 +88,8 @@ class Logik:
         except Exception as e:
             self.logger.error(f"❌ Fehler bei '{ansicht_name}': {e}")
             return []
-    
-    def get_moduluebersicht_ansicht_daten(self):
+
+    def get_moduluebersicht_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für die Modulübersicht aus der Datenbank ab.
 
@@ -93,9 +97,11 @@ class Logik:
         """
         return self.get_daten_ansicht("moduluebersicht")
 
-    def set_moduluebersicht_ansicht_daten(self, aktion: str, daten: tuple) -> bool:
+    def set_moduluebersicht_ansicht_daten(self, aktion: str, daten: tuple[Any, ...]) -> bool:
         """
         @brief Bearbeitet Moduleinträge (INSERT, UPDATE, DELETE).
+
+        Nach jeder erfolgreichen Änderung wird der Studienfortschritt des Tages festgehalten.
 
         @param aktion Die gewünschte Aktion ("INSERT", "UPDATE", "DELETE").
         @param daten Ein Tupel mit den erforderlichen Daten für die Aktion.
@@ -119,6 +125,7 @@ class Logik:
                 return False
 
             if erfolg:
+                self.datenbank.aktualisiere_studienfortschritt()
                 self.logger.info(f"✅ Aktion '{aktion}' erfolgreich durchgeführt.")
             else:
                 self.logger.warning(f"⚠️ Aktion '{aktion}' war nicht erfolgreich.")
@@ -129,15 +136,15 @@ class Logik:
             self.logger.error(f"❌ Fehler bei Modulbearbeitung ({aktion}): {e}")
             return False
 
-    def get_startbildschirm_ansicht_daten(self):
+    def get_startbildschirm_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für den Startbildschirm aus der Datenbank ab.
 
         @return Eine Liste mit den Startbildschirm-Daten.
         """
         return self.get_daten_ansicht("startbildschirm")
-    
-    def set_startbildschirm_ansicht_daten(self, daten: tuple) -> bool:
+
+    def set_startbildschirm_ansicht_daten(self, daten: tuple[Any, ...]) -> bool:
         """
         @brief Speichert die Studiengangsdaten in der Datenbank.
 
@@ -150,32 +157,34 @@ class Logik:
 
         self.logger.info(f"✏️ Speichern des Studiengangs: {daten}")
         return self.datenbank.studiengang_speichern(*daten)
-        
-    def get_studienfortschritt_ansicht_daten(self):
+
+    def get_studienfortschritt_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für den Studienfortschritt aus der Datenbank ab.
 
         @return Eine Liste mit den Studienfortschritts-Daten.
         """
         return self.get_daten_ansicht("studienfortschritt")
-    
-    def get_zeitmanagement_ansicht_daten(self):
+
+    def get_zeitmanagement_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für das Zeitmanagement aus der Datenbank ab.
 
         @return Eine Liste mit den Zeitmanagement-Daten.
         """
         return self.get_daten_ansicht("zeitmanagement")
-    
-    def get_einstellungen_ansicht_daten(self):
+
+    def get_einstellungen_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für die Einstellungen aus der Datenbank ab.
 
         @return Eine Liste mit den gespeicherten Einstellungen.
         """
         return self.get_daten_ansicht("einstellungen")
-    
-    def set_einstellungen_ansicht_daten(self, aktion: str, daten: tuple = None) -> bool:
+
+    def set_einstellungen_ansicht_daten(
+        self, aktion: str, daten: tuple[Any, ...] | None = None
+    ) -> bool:
         """
         @brief Setzt oder löscht die Einstellungen in der Datenbank.
 
