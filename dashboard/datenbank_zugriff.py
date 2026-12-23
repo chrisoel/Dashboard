@@ -10,11 +10,16 @@ Es umfasst das Verbinden, Trennen, Initialisieren der Tabellen sowie CRUD-Operat
 @version 1.0
 """
 
-import os
-import sqlite3
-import yaml
 import logging
+import sqlite3
 from pathlib import Path
+from typing import Any
+
+import yaml
+
+DATEN_VERZEICHNIS = Path(__file__).parent.parent / "data"
+STANDARD_DB_PFAD = DATEN_VERZEICHNIS / "datenbank.db"
+ANZAHL_SEMESTER = 12
 
 
 class DatenbankZugriff:
@@ -23,23 +28,19 @@ class DatenbankZugriff:
     @brief Klasse für den Zugriff auf eine SQLite-Datenbank.
     """
 
-    def __init__(self, db_pfad=None):
+    def __init__(self, db_pfad: str | Path | None = None) -> None:
         """
         @brief Initialisiert die Datenbankverbindung.
         @param db_pfad Optionaler Pfad zur SQLite-Datenbank.
         """
-        if db_pfad is None:
-            base_path = Path(__file__).parent.parent / "data"
-            self.db_pfad = str(base_path / "datenbank.db")
-        else:
-            self.db_pfad = db_pfad
+        self.db_pfad = Path(STANDARD_DB_PFAD if db_pfad is None else db_pfad)
 
         self.logger = logging.getLogger("DatenbankZugriff")
-        self.verbindung = None
+        self.verbindung: sqlite3.Connection | None = None
 
-        db_verzeichnis = os.path.dirname(self.db_pfad)
-        if not os.path.exists(db_verzeichnis):
-            os.makedirs(db_verzeichnis, exist_ok=True)
+        db_verzeichnis = self.db_pfad.parent
+        if not db_verzeichnis.exists():
+            db_verzeichnis.mkdir(parents=True, exist_ok=True)
             self.logger.info(f"📁 Verzeichnis '{db_verzeichnis}' wurde erfolgreich erstellt.")
 
     def starten(self) -> bool:
@@ -57,7 +58,7 @@ class DatenbankZugriff:
             self.logger.error(f"❌ Fehler beim Starten des Datenbankzugriffs: {e}")
             return False
 
-    def verbinden(self):
+    def verbinden(self) -> None:
         """
         @brief Verbindet mit der SQLite-Datenbank.
         """
@@ -69,7 +70,7 @@ class DatenbankZugriff:
             self.logger.error(f"❌ Fehler beim Verbinden mit der Datenbank: {e}")
             raise
 
-    def trennen(self):
+    def trennen(self) -> None:
         """
         @brief Schließt die Verbindung zur Datenbank.
         """
@@ -78,56 +79,61 @@ class DatenbankZugriff:
             self.verbindung = None
             self.logger.info("✅ Datenbankverbindung erfolgreich geschlossen.")
 
-    def initialisieren(self):
+    def _aktive_verbindung(self) -> sqlite3.Connection:
+        """
+        @brief Gibt die offene Datenbankverbindung zurück.
+        @exception sqlite3.ProgrammingError Falls keine Verbindung besteht.
+        """
+        if self.verbindung is None:
+            raise sqlite3.ProgrammingError("Datenbankverbindung ist nicht aktiv.")
+        return self.verbindung
+
+    def initialisieren(self) -> None:
         """
         @brief Initialisiert Tabellen und Views basierend auf YAML-Definitionen.
         """
-        yaml_verzeichnis = Path(__file__).parent.parent / "data"
-        yaml_dateien = yaml_verzeichnis.glob("*.yaml")
-
-        for yaml_datei in yaml_dateien:
+        for yaml_datei in sorted(DATEN_VERZEICHNIS.glob("*.yaml")):
             try:
-                with open(yaml_datei, "r", encoding="utf-8") as file:
-                    config = yaml.safe_load(file)
+                config = yaml.safe_load(yaml_datei.read_text(encoding="utf-8"))
 
-                    if "tabelle" in config:
-                        self._erstelle_tabelle(config)
+                if "tabelle" in config:
+                    self._erstelle_tabelle(config)
 
-                    if "views" in config:
-                        self._erstelle_views(config["views"])
+                if "views" in config:
+                    self._erstelle_views(config["views"])
 
             except Exception as e:
                 self.logger.error(f"❌ Fehler beim Initialisieren mit '{yaml_datei}': {e}")
 
-    def _erstelle_views(self, views: dict):
+    def _erstelle_views(self, views: dict[str, list[str]]) -> None:
+        """
+        @brief Erstellt Views basierend auf YAML-Definitionen.
+        @param views Dictionary mit View-Namen und den zugehörigen SQL-Befehlen.
+        """
         for view_name, view_sql_list in views.items():
             for view_sql in view_sql_list:
                 try:
-                    # Alle Zeilen, die mit '#' beginnen, raus filtern:
-                    lines = []
-                    for line in view_sql.split("\n"):
-                        if not line.strip().startswith("#"):
-                            lines.append(line)
-                    cleaned_view_sql = "\n".join(lines)
-
-                    cursor = self.verbindung.cursor()
-                    cursor.execute(cleaned_view_sql)
+                    # SQLite kennt keine Kommentare mit '#', daher diese Zeilen entfernen
+                    sql_ohne_kommentare = "\n".join(
+                        zeile
+                        for zeile in view_sql.splitlines()
+                        if not zeile.strip().startswith("#")
+                    )
+                    self._aktive_verbindung().execute(sql_ohne_kommentare)
                     self.logger.info(f"✅ View '{view_name}' erfolgreich erstellt.")
                 except sqlite3.Error as e:
                     self.logger.error(f"❌ Fehler beim Erstellen der View '{view_name}': {e}")
                     raise
 
-    def _erstelle_tabelle(self, model: dict):
+    def _erstelle_tabelle(self, model: dict[str, Any]) -> None:
         """
         @brief Erstellt Tabellen basierend auf YAML-Definitionen.
         @param model Dictionary mit Tabellenname und Spalten.
         """
         tabellen_name = model["tabelle"]
-        spalten = model["spalten"]
-
-        spalten_definitionen = []
-        for spalte, definition in spalten.items():
-            spalten_definitionen.append(f"{spalte} {definition}")
+        spalten_definitionen = [
+            f"{spalte} {definition}" for spalte, definition in model["spalten"].items()
+        ]
 
         sql_befehl = f"""
         CREATE TABLE IF NOT EXISTS {tabellen_name} (
@@ -136,20 +142,18 @@ class DatenbankZugriff:
         """
 
         try:
-            cursor = self.verbindung.cursor()
-            cursor.execute(sql_befehl)
-            self.verbindung.commit()
+            with self._aktive_verbindung() as verbindung:
+                verbindung.execute(sql_befehl)
             self.logger.info(f"✅ Tabelle '{tabellen_name}' erfolgreich erstellt.")
         except sqlite3.Error as e:
             self.logger.error(f"❌ Fehler beim Erstellen der Tabelle '{tabellen_name}': {e}")
             raise
 
-    def semester_vorbereiten(self, studiengang_id: int):
+    def semester_vorbereiten(self, studiengang_id: int) -> None:
         """
         @brief Stellt sicher, dass die Semester 1 - 12 für den gegebenen Studiengang existieren.
 
-        Diese Methode überprüft, ob für den angegebenen Studiengang bereits 12 Semester existieren.
-        Falls weniger als 12 Semester vorhanden sind, werden die fehlenden Semester automatisch hinzugefügt.
+        Fehlende Semester werden in einer gemeinsamen Transaktion hinzugefügt.
 
         @param studiengang_id Die eindeutige ID des Studiengangs.
         """
@@ -157,39 +161,33 @@ class DatenbankZugriff:
             f"📚 Überprüfe, ob Semester für Studiengang {studiengang_id} existieren..."
         )
 
-        # Anzahl der vorhandenen Semester abrufen
-        vorhandene_semester = self.abfragen(
-            "SELECT COUNT(*) FROM semester WHERE studiengangID = ?;", (studiengang_id,)
-        )[0][0]
-
-        # Falls weniger als 12 Semester existieren, fehlende Semester hinzufügen
-        if vorhandene_semester < 12:
-            self.logger.info(
-                f"➕ Fehlen Semester für Studiengang {studiengang_id}, füge sie hinzu..."
+        vorhandene = {
+            semester_nr
+            for (semester_nr,) in self.abfragen(
+                "SELECT semesterNR FROM semester WHERE studiengangID = ?;", (studiengang_id,)
             )
-
-            for semester_nr in range(1, 13):
-                # Überprüfen, ob das Semester bereits existiert
-                existiert = self.abfragen(
-                    "SELECT semesterID FROM semester WHERE studiengangID = ? AND semesterNR = ?;",
-                    (studiengang_id, semester_nr),
-                )
-
-                # Falls das Semester nicht existiert, hinzufügen
-                if not existiert:
-                    self.manipulieren(
-                        "INSERT INTO semester (studiengangID, semesterNR, istUrlaubSemester) VALUES (?, ?, ?);",
-                        (studiengang_id, semester_nr, 0),
-                    )
-                    self.logger.info(
-                        f"✅ Semester {semester_nr} für Studiengang {studiengang_id} hinzugefügt."
-                    )
-        else:
+        }
+        fehlende = [nr for nr in range(1, ANZAHL_SEMESTER + 1) if nr not in vorhandene]
+        if not fehlende:
             self.logger.info(
                 f"✅ Alle Semester für Studiengang {studiengang_id} existieren bereits."
             )
+            return
 
-    def abfragen(self, sql_befehl: str, parameter: tuple = ()) -> list:
+        try:
+            with self._aktive_verbindung() as verbindung:
+                verbindung.executemany(
+                    "INSERT INTO semester (studiengangID, semesterNR, istUrlaubSemester) "
+                    "VALUES (?, ?, 0);",
+                    [(studiengang_id, nr) for nr in fehlende],
+                )
+            self.logger.info(
+                f"✅ Semester {fehlende} für Studiengang {studiengang_id} hinzugefügt."
+            )
+        except sqlite3.Error as e:
+            self.logger.error(f"❌ Fehler beim Anlegen der Semester: {e}")
+
+    def abfragen(self, sql_befehl: str, parameter: tuple[Any, ...] = ()) -> list[Any]:
         """
         @brief Führt eine SELECT-Abfrage aus und gibt die Ergebnisse zurück.
         @param sql_befehl Der auszuführende SQL-Befehl.
@@ -197,16 +195,14 @@ class DatenbankZugriff:
         @return Liste der Abfrageergebnisse.
         """
         try:
-            cursor = self.verbindung.cursor()
-            cursor.execute(sql_befehl, parameter)
-            ergebnisse = cursor.fetchall()
+            ergebnisse = self._aktive_verbindung().execute(sql_befehl, parameter).fetchall()
             self.logger.info(f"✅ Abfrage erfolgreich: {sql_befehl}")
             return ergebnisse
         except sqlite3.Error as e:
             self.logger.error(f"❌ Fehler bei der Abfrage: {e}")
             raise
 
-    def manipulieren(self, sql_befehl: str, parameter: tuple = ()) -> bool:
+    def manipulieren(self, sql_befehl: str, parameter: tuple[Any, ...] = ()) -> bool:
         """
         @brief Führt eine Datenmanipulation (INSERT, UPDATE, DELETE) aus.
         @param sql_befehl Der auszuführende SQL-Befehl.
@@ -214,12 +210,9 @@ class DatenbankZugriff:
         @return True, wenn erfolgreich, sonst False.
         """
         try:
-            if not self.verbindung:
-                self.logger.error("❌ Datenbankverbindung ist nicht aktiv.")
-                return False
-            cursor = self.verbindung.cursor()
-            cursor.execute(sql_befehl, parameter)
-            self.verbindung.commit()
+            # Der Kontextmanager bestätigt die Transaktion oder rollt sie bei Fehlern zurück
+            with self._aktive_verbindung() as verbindung:
+                verbindung.execute(sql_befehl, parameter)
             self.logger.info(f"✅ Manipulation erfolgreich: {sql_befehl}")
             return True
         except sqlite3.Error as e:
@@ -243,7 +236,8 @@ class DatenbankZugriff:
         @return True, wenn der Studiengang erfolgreich gespeichert wurde, sonst False.
         """
         sql = """
-        INSERT INTO studiengang (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
+        INSERT INTO studiengang
+            (studiengangName, startDatumStudium, urlaubsSemester, zeitModell, uniqueConstraint)
         VALUES (?, ?, ?, ?, ?);
         """
 
@@ -266,7 +260,7 @@ class DatenbankZugriff:
 
         return erfolg
 
-    def modul_speichern(
+    def modul_speichern(  # noqa: PLR0913, PLR0917 - ein Parameter je Spalte
         self,
         semester_id: int,
         modul_name: str,
@@ -278,38 +272,40 @@ class DatenbankZugriff:
         """
         @brief Speichert ein neues Modul in der Datenbank.
 
-        Diese Methode fügt ein neues Modul in die `modul`-Tabelle ein und ordnet es einem bestimmten Semester zu.
-        Dabei werden Name, Kürzel, Status, ECTS-Punkte und das Startdatum des Moduls gespeichert.
+        Diese Methode fügt ein neues Modul in die `modul`-Tabelle ein und ordnet es einem
+        bestimmten Semester zu. Dabei werden Name, Kürzel, Status, ECTS-Punkte und das
+        Startdatum des Moduls gespeichert.
 
         @param semester_id Die eindeutige ID des Semesters, dem das Modul zugeordnet wird.
         @param modul_name Der Name des Moduls.
         @param kuerzel Das Kürzel des Moduls (z. B. "INF101").
-        @param status Der aktuelle Status des Moduls (z. B. "Offen", "In Bearbeitung", "Abgeschlossen").
+        @param status Der aktuelle Status ("Offen", "In Bearbeitung" oder "Abgeschlossen").
         @param ects Die Anzahl der ECTS-Punkte für das Modul.
         @param startdatum Das Startdatum des Moduls im Format 'YYYY-MM-DD'.
         @return True, wenn das Modul erfolgreich gespeichert wurde, sonst False.
         """
         sql = """
-        INSERT INTO modul (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
+        INSERT INTO modul
+            (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
         VALUES (?, ?, ?, ?, ?, ?);
         """
 
         daten = (semester_id, modul_name, kuerzel, status, ects, startdatum)
         return self.manipulieren(sql, daten)
 
-    def modul_aktualisieren(
+    def modul_aktualisieren(  # noqa: PLR0913, PLR0917 - ein Parameter je Spalte
         self, modul_id: int, modul_name: str, kuerzel: str, status: str, ects: int, startdatum: str
     ) -> bool:
         """
         @brief Aktualisiert die Daten eines bestehenden Moduls in der Datenbank.
 
-        Diese Methode aktualisiert den Namen, das Kürzel, den Status, die ECTS-Punkte und das Startdatum eines
-        vorhandenen Moduls in der `modul`-Tabelle anhand der Modul-ID.
+        Diese Methode aktualisiert den Namen, das Kürzel, den Status, die ECTS-Punkte und das
+        Startdatum eines vorhandenen Moduls in der `modul`-Tabelle anhand der Modul-ID.
 
         @param modul_id Die eindeutige ID des zu aktualisierenden Moduls.
         @param modul_name Der neue Name des Moduls.
         @param kuerzel Das neue Kürzel des Moduls (z. B. "INF101").
-        @param status Der neue Status des Moduls (z. B. "Offen", "In Bearbeitung", "Abgeschlossen").
+        @param status Der neue Status ("Offen", "In Bearbeitung" oder "Abgeschlossen").
         @param ects Die neue Anzahl der ECTS-Punkte für das Modul.
         @param startdatum Das neue Startdatum des Moduls im Format 'YYYY-MM-DD'.
         @return True, wenn das Modul erfolgreich aktualisiert wurde, sonst False.
@@ -327,7 +323,7 @@ class DatenbankZugriff:
         """
         @brief Löscht ein Modul aus der Datenbank.
 
-        Diese Methode entfernt ein Modul aus der `modul`-Tabelle basierend auf der übergebenen Modul-ID.
+        Diese Methode entfernt ein Modul aus der `modul`-Tabelle anhand der Modul-ID.
 
         @param modul_id Die eindeutige ID des zu löschenden Moduls.
         @return True, wenn das Modul erfolgreich gelöscht wurde, sonst False.
@@ -335,7 +331,7 @@ class DatenbankZugriff:
         sql = "DELETE FROM modul WHERE modulID = ?;"
         return self.manipulieren(sql, (modul_id,))
 
-    def einstellungen_verwalten(self, aktion: str, daten: tuple = None) -> bool:
+    def einstellungen_verwalten(self, aktion: str, daten: tuple[Any, ...] | None = None) -> bool:
         """
         Verwaltet die Einstellungen der Datenbank (Aktualisieren oder Löschen).
 
@@ -344,7 +340,8 @@ class DatenbankZugriff:
         - "DELETE": Löscht die gesamte Datenbank
 
         Parameter:
-        - daten (tuple): (studiengangName, startDatumStudium, urlaubsSemester, zeitModell) für UPDATE
+        - daten (tuple): (studiengangName, startDatumStudium, urlaubsSemester, zeitModell)
+          für UPDATE
         """
         if aktion.upper() == "UPDATE":
             if not daten:
@@ -352,72 +349,66 @@ class DatenbankZugriff:
                 return False
 
             sql = """
-            UPDATE studiengang 
+            UPDATE studiengang
             SET studiengangName = ?, startDatumStudium = ?, urlaubsSemester = ?, zeitModell = ?
             WHERE uniqueConstraint = 1;
             """
             self.logger.info(f"✏️ Aktualisiere Einstellungen: {daten}")
             return self.manipulieren(sql, daten)
 
-        elif aktion.upper() == "DELETE":
-            import os
+        if aktion.upper() == "DELETE":
+            return self._datenbank_loeschen()
 
-            try:
-                self.trennen()
-                os.remove(self.db_pfad)
-                self.logger.warning("⚠️ Datenbank erfolgreich gelöscht. Anwendung wird beendet.")
-                return True
-            except Exception as e:
-                self.logger.error(f"❌ Fehler beim Löschen der Datenbank: {e}")
-                return False
+        self.logger.error(f"❌ Ungültige Aktion: {aktion}")
+        return False
 
-        else:
-            self.logger.error(f"❌ Ungültige Aktion: {aktion}")
+    def _datenbank_loeschen(self) -> bool:
+        """
+        @brief Trennt die Verbindung und löscht die Datenbankdatei.
+        @return True, wenn die Datei gelöscht wurde, sonst False.
+        """
+        try:
+            self.trennen()
+            self.db_pfad.unlink()
+            self.logger.warning("⚠️ Datenbank erfolgreich gelöscht. Anwendung wird beendet.")
+            return True
+        except OSError as e:
+            self.logger.error(f"❌ Fehler beim Löschen der Datenbank: {e}")
             return False
 
-    def aktualisiere_studienfortschritt(self):
+    def aktualisiere_studienfortschritt(self) -> None:
         """
         @brief Aktualisiert die Studienfortschrittsdaten in der Tabelle `verlauf`.
 
-        Diese Methode überprüft den aktuellen Status der Module und aktualisiert
-        die Studienfortschrittsstatistik in der `verlauf`-Tabelle. Falls für das
-        aktuelle Datum noch kein Eintrag existiert, wird ein neuer Datensatz erstellt.
+        Diese Methode zählt die Module je Status ("Offen", "In Bearbeitung",
+        "Abgeschlossen") und schreibt die Ergebnisse in den Eintrag des aktuellen Datums.
+        Falls für dieses Datum noch kein Eintrag existiert, wird er erstellt.
 
-        @note Diese Methode zählt die Module in den verschiedenen Statuskategorien
-            ("Offen", "In Bearbeitung", "Abgeschlossen") und speichert die Ergebnisse
-            in der Datenbank.
-
-        @exception sqlite3.Error Falls ein Fehler bei der Datenbankaktualisierung auftritt.
+        @note Datenbankfehler werden protokolliert und nicht weitergegeben.
+        """
+        sql_zaehlen = """
+        SELECT
+            COUNT(CASE WHEN modulStatus = 'Offen' THEN 1 END),
+            COUNT(CASE WHEN modulStatus = 'In Bearbeitung' THEN 1 END),
+            COUNT(CASE WHEN modulStatus = 'Abgeschlossen' THEN 1 END),
+            DATE('now')
+        FROM modul;
+        """
+        sql_update = """
+        UPDATE verlauf
+        SET modulOffen = ?, modulInBearbeitung = ?, modulAbgeschlossen = ?
+        WHERE zeitpunkt = ?;
+        """
+        sql_insert = """
+        INSERT INTO verlauf (modulOffen, modulInBearbeitung, modulAbgeschlossen, zeitpunkt)
+        VALUES (?, ?, ?, ?);
         """
         try:
             self.logger.info("🔄 Aktualisiere Studienfortschritt...")
-
-            sql_update = """
-            UPDATE verlauf
-            SET 
-                modulOffen = (SELECT COUNT(*) FROM modul WHERE modulStatus = 'Offen'),
-                modulInBearbeitung = (SELECT COUNT(*) FROM modul WHERE modulStatus = 'In Bearbeitung'),
-                modulAbgeschlossen = (SELECT COUNT(*) FROM modul WHERE modulStatus = 'Abgeschlossen')
-            WHERE zeitpunkt = DATE('now');
-            """
-            cursor = self.verbindung.cursor()
-            cursor.execute(sql_update)
-
-            # Falls kein Eintrag für das heutige Datum existiert, neuen Eintrag erstellen
-            if cursor.rowcount == 0:
-                sql_insert = """
-                INSERT INTO verlauf (modulOffen, modulInBearbeitung, modulAbgeschlossen, zeitpunkt)
-                SELECT 
-                    (SELECT COUNT(*) FROM modul WHERE modulStatus = 'Offen'),
-                    (SELECT COUNT(*) FROM modul WHERE modulStatus = 'In Bearbeitung'),
-                    (SELECT COUNT(*) FROM modul WHERE modulStatus = 'Abgeschlossen'),
-                    DATE('now')
-                WHERE NOT EXISTS (SELECT 1 FROM verlauf WHERE zeitpunkt = DATE('now'));
-                """
-                cursor.execute(sql_insert)
-
-            self.verbindung.commit()
+            with self._aktive_verbindung() as verbindung:
+                stand = verbindung.execute(sql_zaehlen).fetchone()
+                if verbindung.execute(sql_update, stand).rowcount == 0:
+                    verbindung.execute(sql_insert, stand)
             self.logger.info("✅ Studienfortschritt erfolgreich aktualisiert.")
-
         except sqlite3.Error as e:
             self.logger.error(f"❌ Fehler beim Aktualisieren des Studienfortschritts: {e}")

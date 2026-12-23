@@ -25,6 +25,8 @@ python_version = "3.10"
 files = ["dashboard"]
 strict = true
 warn_unreachable = true
+# matplotlib ist nur teilweise mit Typangaben versehen.
+untyped_calls_exclude = ["matplotlib"]
 
 [[tool.mypy.overrides]]
 # tkcalendar bringt keine Typinformationen mit.

@@ -15,7 +15,10 @@ Zeitmanagement und Einstellungen.
 """
 
 import logging
-from datenbank_zugriff import DatenbankZugriff
+from pathlib import Path
+from typing import Any
+
+from dashboard.datenbank_zugriff import DatenbankZugriff
 
 
 class Logik:
@@ -28,7 +31,7 @@ class Logik:
     und zur Durchführung von CRUD-Operationen.
     """
 
-    def __init__(self, db_pfad=None):
+    def __init__(self, db_pfad: str | Path | None = None) -> None:
         """
         @brief Initialisiert die Logik-Schicht.
 
@@ -69,11 +72,11 @@ class Logik:
         self.datenbank.trennen()
         self.logger.info("✅ Logik-Schicht erfolgreich beendet.")
 
-    def get_daten_ansicht(self, ansicht_name: str):
+    def get_daten_ansicht(self, ansicht_name: str) -> list[Any]:
         """
         @brief Ruft Daten für eine bestimmte Ansicht aus der Datenbank ab.
 
-        @param ansicht_name Name der Datenbanktabelle, aus der Daten geladen werden sollen.
+        @param ansicht_name Name der Datenbank-View, aus der Daten geladen werden sollen.
         @return Eine Liste mit den Ergebnissen der SQL-Abfrage oder eine leere Liste bei Fehlern.
         """
         sql = f"SELECT * FROM {ansicht_name};"
@@ -86,7 +89,7 @@ class Logik:
             self.logger.error(f"❌ Fehler bei '{ansicht_name}': {e}")
             return []
 
-    def get_moduluebersicht_ansicht_daten(self):
+    def get_moduluebersicht_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für die Modulübersicht aus der Datenbank ab.
 
@@ -94,7 +97,7 @@ class Logik:
         """
         return self.get_daten_ansicht("moduluebersicht")
 
-    def set_moduluebersicht_ansicht_daten(self, aktion: str, daten: tuple) -> bool:
+    def set_moduluebersicht_ansicht_daten(self, aktion: str, daten: tuple[Any, ...]) -> bool:
         """
         @brief Bearbeitet Moduleinträge (INSERT, UPDATE, DELETE).
 
@@ -130,7 +133,7 @@ class Logik:
             self.logger.error(f"❌ Fehler bei Modulbearbeitung ({aktion}): {e}")
             return False
 
-    def get_startbildschirm_ansicht_daten(self):
+    def get_startbildschirm_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für den Startbildschirm aus der Datenbank ab.
 
@@ -138,7 +141,7 @@ class Logik:
         """
         return self.get_daten_ansicht("startbildschirm")
 
-    def set_startbildschirm_ansicht_daten(self, daten: tuple) -> bool:
+    def set_startbildschirm_ansicht_daten(self, daten: tuple[Any, ...]) -> bool:
         """
         @brief Speichert die Studiengangsdaten in der Datenbank.
 
@@ -152,7 +155,7 @@ class Logik:
         self.logger.info(f"✏️ Speichern des Studiengangs: {daten}")
         return self.datenbank.studiengang_speichern(*daten)
 
-    def get_studienfortschritt_ansicht_daten(self):
+    def get_studienfortschritt_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für den Studienfortschritt aus der Datenbank ab.
 
@@ -160,7 +163,7 @@ class Logik:
         """
         return self.get_daten_ansicht("studienfortschritt")
 
-    def get_zeitmanagement_ansicht_daten(self):
+    def get_zeitmanagement_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für das Zeitmanagement aus der Datenbank ab.
 
@@ -168,7 +171,7 @@ class Logik:
         """
         return self.get_daten_ansicht("zeitmanagement")
 
-    def get_einstellungen_ansicht_daten(self):
+    def get_einstellungen_ansicht_daten(self) -> list[Any]:
         """
         @brief Ruft die Daten für die Einstellungen aus der Datenbank ab.
 
@@ -176,7 +179,9 @@ class Logik:
         """
         return self.get_daten_ansicht("einstellungen")
 
-    def set_einstellungen_ansicht_daten(self, aktion: str, daten: tuple = None) -> bool:
+    def set_einstellungen_ansicht_daten(
+        self, aktion: str, daten: tuple[Any, ...] | None = None
+    ) -> bool:
         """
         @brief Setzt oder löscht die Einstellungen in der Datenbank.
 

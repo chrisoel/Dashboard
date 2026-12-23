@@ -5,21 +5,19 @@ Erstellt eine neue SQLite-Datenbank 'test_studienfortschritt.db' mit gleichem Ta
 eine mehrtägige Kurve sieht.
 """
 
-import os
-import sqlite3
-import random
 import datetime
+import random
+import sqlite3
 from pathlib import Path
 
 
-def erstelle_leere_db(db_path="test_studienfortschritt.db"):
+def erstelle_leere_db(db_path: str | Path = "test_studienfortschritt.db") -> sqlite3.Connection:
     """Legt eine neue DB an und entfernt alte, falls vorhanden."""
-    if Path(db_path).exists():
-        os.remove(db_path)
+    Path(db_path).unlink(missing_ok=True)
     return sqlite3.connect(db_path)
 
 
-def tabellen_erstellen_ohne_constraints(conn: sqlite3.Connection):
+def tabellen_erstellen_ohne_constraints(conn: sqlite3.Connection) -> None:
     """
     Erstellt Tabellen ähnlich deiner YAML-Definition, aber
     mit vereinfachten Constraints.
@@ -76,7 +74,7 @@ def tabellen_erstellen_ohne_constraints(conn: sqlite3.Connection):
     conn.commit()
 
 
-def beispieldaten_einfuegen(conn: sqlite3.Connection):
+def beispieldaten_einfuegen(conn: sqlite3.Connection) -> None:
     """
     Fügt Beispiel- und Zufallsdaten in die Tabellen ein,
     damit u.a. 'verlauf' mehrere Zeilen für unterschiedliche Zeitpunkte hat.
@@ -133,7 +131,8 @@ def beispieldaten_einfuegen(conn: sqlite3.Connection):
 
         cursor.execute(
             """
-            INSERT INTO modul (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
+            INSERT INTO modul
+                (semesterID, modulName, modulKuerzel, modulStatus, modulEctsPunkte, modulStart)
             VALUES (?, ?, ?, ?, ?, ?)
         """,
             (sem, name, kurz, status, ects, startdt),
@@ -142,7 +141,7 @@ def beispieldaten_einfuegen(conn: sqlite3.Connection):
     conn.commit()
 
 
-def main():
+def main() -> None:
     conn = erstelle_leere_db("test_studienfortschritt.db")
     try:
         tabellen_erstellen_ohne_constraints(conn)
@@ -150,7 +149,8 @@ def main():
 
         print("[INFO] Die neue DB 'test_studienfortschritt.db' wurde erstellt.")
         print(
-            "[INFO] Tabellen ohne strenge Constraints angelegt und Beispiel-/Zufallsdaten eingefügt."
+            "[INFO] Tabellen ohne strenge Constraints angelegt "
+            "und Beispiel-/Zufallsdaten eingefügt."
         )
         print("[INFO] Du kannst jetzt dein Dashboard damit verbinden.")
     finally:

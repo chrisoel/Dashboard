@@ -12,12 +12,19 @@ Lerntempo nicht im erwarteten Bereich liegt.
 @version 1.0
 """
 
-import tkinter as tk
-from tkinter import ttk, messagebox
+from __future__ import annotations
+
 import logging
+import tkinter as tk
+from datetime import datetime, timedelta
+from tkinter import messagebox, ttk
+from typing import TYPE_CHECKING, Any
+
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from datetime import datetime, timedelta
+
+if TYPE_CHECKING:
+    from dashboard.dashboard_gui import Dashboard
 
 
 class Zeitmanagement(ttk.Frame):
@@ -31,7 +38,7 @@ class Zeitmanagement(ttk.Frame):
     @extends ttk.Frame
     """
 
-    def __init__(self, master):
+    def __init__(self, master: Dashboard) -> None:
         """
         @brief Initialisiert das Zeitmanagement-Widget.
 
@@ -41,14 +48,14 @@ class Zeitmanagement(ttk.Frame):
         @param master Das Hauptfenster (tkinter Parent Widget).
         """
         super().__init__(master)
-        self.master = master
+        self.master: Dashboard = master
         self.logger = logging.getLogger("Zeitmanagement")
 
         self.logger.info("📅 Zeitmanagement geladen.")
         self.erstelle_gui()
         self.lade_daten()
 
-    def erstelle_gui(self):
+    def erstelle_gui(self) -> None:
         """
         @brief Erstellt die GUI-Struktur für das Zeitmanagement.
 
@@ -58,7 +65,7 @@ class Zeitmanagement(ttk.Frame):
         self.info_frame = ttk.Frame(self)
         self.info_frame.pack(pady=5, fill=tk.X)
 
-    def lade_daten(self):
+    def lade_daten(self) -> None:
         """
         @brief Lädt die Zeitmanagement-Daten aus der Datenbank.
 
@@ -73,7 +80,7 @@ class Zeitmanagement(ttk.Frame):
 
         self.anzeige_zeitmanagement(daten[0])
 
-    def anzeige_zeitmanagement(self, daten):
+    def anzeige_zeitmanagement(self, daten: tuple[Any, ...]) -> None:
         """
         @brief Zeigt die Zeitmanagement-Daten in der GUI an.
 
@@ -109,9 +116,11 @@ class Zeitmanagement(ttk.Frame):
         self.erstelle_wochenstunden_diagramm(geplante_stunden_pro_woche, aktuelle_ects_pro_woche)
 
         # Warnungen anzeigen
-        self.prüfe_lerntempo(geplante_stunden_pro_woche, aktuelle_ects_pro_woche)
+        self.pruefe_lerntempo(geplante_stunden_pro_woche, aktuelle_ects_pro_woche)
 
-    def berechne_studienpensum(self, zeitmodell, studienstart, aktuelle_ects, module_gesamt):
+    def berechne_studienpensum(
+        self, zeitmodell: str, studienstart: str, aktuelle_ects: int, module_gesamt: int
+    ) -> tuple[float, float, datetime | None]:
         """
         @brief Berechnet die wöchentlichen Lernzeiten und das voraussichtliche Studienende.
 
@@ -135,7 +144,7 @@ class Zeitmanagement(ttk.Frame):
                 (module_gesamt / semesterdauer) * wochen_pro_semester
             )
         else:
-            aktuelle_ects_pro_woche = 0
+            aktuelle_ects_pro_woche = 0.0
 
         prognose_ende = None
         if aktuelle_ects_pro_woche > 0:
@@ -145,7 +154,9 @@ class Zeitmanagement(ttk.Frame):
 
         return geplante_stunden_pro_woche, aktuelle_ects_pro_woche, prognose_ende
 
-    def erstelle_wochenstunden_diagramm(self, geplante_stunden, aktuelle_stunden):
+    def erstelle_wochenstunden_diagramm(
+        self, geplante_stunden: float, aktuelle_stunden: float
+    ) -> None:
         """
         @brief Erstellt ein Balkendiagramm für geplante und tatsächliche Lernzeiten.
 
@@ -165,7 +176,7 @@ class Zeitmanagement(ttk.Frame):
         canvas.draw()
         canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True, pady=10)
 
-    def prüfe_lerntempo(self, geplante_stunden, aktuelle_stunden):
+    def pruefe_lerntempo(self, geplante_stunden: float, aktuelle_stunden: float) -> None:
         """
         @brief Überprüft das Lerntempo und gibt Warnungen oder Hinweise aus.
 
@@ -183,12 +194,14 @@ class Zeitmanagement(ttk.Frame):
         elif aktuelle_stunden < geplante_stunden * 0.8:
             messagebox.showwarning(
                 "⚠️ Warnung",
-                "Ihr aktuelles Lerntempo liegt unter dem Plan! Erwägen Sie, mehr Lernzeit einzuplanen.",
+                "Ihr aktuelles Lerntempo liegt unter dem Plan! "
+                "Erwägen Sie, mehr Lernzeit einzuplanen.",
             )
             self.logger.warning("⚠️ Nutzer lernt langsamer als geplant.")
         elif aktuelle_stunden > geplante_stunden * 1.2:
             messagebox.showinfo(
                 "🎯 Hinweis",
-                "Sie liegen über dem geplanten Tempo! Möglicherweise können Sie Ihr Studium früher abschließen.",
+                "Sie liegen über dem geplanten Tempo! "
+                "Möglicherweise können Sie Ihr Studium früher abschließen.",
             )
             self.logger.info("✅ Nutzer ist schneller als geplant.")

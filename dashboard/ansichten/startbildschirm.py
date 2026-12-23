@@ -14,12 +14,21 @@ Zeitmodell eingeben. Die Daten werden validiert und in der Datenbank gespeichert
 @version 1.0
 """
 
-import tkinter as tk
-from tkinter import ttk, messagebox
-from tkcalendar import Calendar
-from datetime import datetime
-from ansicht_enum import AnsichtTyp
+from __future__ import annotations
+
 import logging
+import tkinter as tk
+from datetime import datetime
+from tkinter import messagebox, ttk
+from typing import TYPE_CHECKING, Any
+
+from tkcalendar import Calendar
+
+from dashboard.ansicht_enum import AnsichtTyp
+from dashboard.zeitmodelle import ZEITMODELLE
+
+if TYPE_CHECKING:
+    from dashboard.dashboard_gui import Dashboard
 
 
 class Startbildschirm(ttk.Frame):
@@ -33,7 +42,7 @@ class Startbildschirm(ttk.Frame):
     @extends ttk.Frame
     """
 
-    def __init__(self, master):
+    def __init__(self, master: Dashboard) -> None:
         """
         @brief Initialisiert das Startbildschirm-Widget.
 
@@ -42,20 +51,14 @@ class Startbildschirm(ttk.Frame):
         @param master Das Hauptfenster (tkinter Parent Widget).
         """
         super().__init__(master)
-        self.master = master
+        self.master: Dashboard = master
         self.logger = logging.getLogger("Startbildschirm")
-
-        self.zeitmodell_map = {
-            "Vollzeit": "Vollzeit",
-            "Teilzeit I": "TeilzeitI",
-            "Teilzeit II": "TeilzeitII",
-        }
 
         self.logger.info("📌 Startbildschirm geladen.")
         self.erstelle_gui()
         self.lade_daten()
 
-    def erstelle_gui(self):
+    def erstelle_gui(self) -> None:
         """
         @brief Erstellt die Grundstruktur des Startbildschirms.
 
@@ -63,7 +66,7 @@ class Startbildschirm(ttk.Frame):
         """
         ttk.Label(self, text="Willkommen im IU Dashboard!", font=("Arial", 16)).pack(pady=10)
 
-    def lade_daten(self):
+    def lade_daten(self) -> None:
         """
         @brief Lädt die Studiendaten aus der Datenbank.
 
@@ -78,7 +81,7 @@ class Startbildschirm(ttk.Frame):
             self.logger.info("✅ Studienstart bereits hinterlegt. Studiengang wird angezeigt.")
             self.zeige_studiengang(daten)
 
-    def zeige_studiengang(self, daten):
+    def zeige_studiengang(self, daten: list[Any]) -> None:
         """
         @brief Zeigt die gespeicherten Studiengangsdaten als Tabelle an.
 
@@ -92,7 +95,7 @@ class Startbildschirm(ttk.Frame):
         for eintrag in daten:
             tree.insert("", tk.END, values=eintrag)
 
-    def zeige_studienstart_eingabe(self):
+    def zeige_studienstart_eingabe(self) -> None:
         """
         @brief Zeigt das Eingabeformular für den Studienstart an.
 
@@ -111,7 +114,7 @@ class Startbildschirm(ttk.Frame):
 
         ttk.Button(frame, text="💾 Speichern", command=self.speichere_studienstart).pack(pady=10)
 
-    def erstelle_eingabezeile(self, frame, text):
+    def erstelle_eingabezeile(self, frame: ttk.Frame, text: str) -> ttk.Entry:
         """
         @brief Erstellt eine Eingabezeile mit einem Label.
 
@@ -124,7 +127,7 @@ class Startbildschirm(ttk.Frame):
         entry.pack(pady=5)
         return entry
 
-    def erstelle_kalender(self, frame):
+    def erstelle_kalender(self, frame: ttk.Frame) -> Calendar:
         """
         @brief Erstellt ein Kalender-Widget zur Datumsauswahl.
 
@@ -136,7 +139,7 @@ class Startbildschirm(ttk.Frame):
         kalender.pack(pady=5)
         return kalender
 
-    def erstelle_urlaubssemester_optionen(self, frame):
+    def erstelle_urlaubssemester_optionen(self, frame: ttk.Frame) -> list[tk.BooleanVar]:
         """
         @brief Erstellt die Auswahloptionen für Urlaubssemester.
 
@@ -149,16 +152,11 @@ class Startbildschirm(ttk.Frame):
         vars_ = [tk.BooleanVar() for _ in range(2)]
 
         for i, var in enumerate(vars_):
-            ttk.Checkbutton(
-                frame,
-                text=f"Urlaubssemester {i + 1}",
-                variable=var,
-                command=self.update_urlaubssemester,
-            ).pack(pady=2)
+            ttk.Checkbutton(frame, text=f"Urlaubssemester {i + 1}", variable=var).pack(pady=2)
 
         return vars_
 
-    def erstelle_zeitmodell_dropdown(self, frame):
+    def erstelle_zeitmodell_dropdown(self, frame: ttk.Frame) -> tk.StringVar:
         """
         @brief Erstellt ein Dropdown-Menü zur Auswahl des Zeitmodells.
 
@@ -168,27 +166,11 @@ class Startbildschirm(ttk.Frame):
         ttk.Label(frame, text="Zeitmodell auswählen:").pack(pady=5)
         zeitmodell_var = tk.StringVar()
         dropdown = ttk.Combobox(frame, textvariable=zeitmodell_var, state="readonly")
-        dropdown["values"] = tuple(self.zeitmodell_map.keys())
+        dropdown["values"] = tuple(ZEITMODELLE)
         dropdown.pack(pady=5)
         return zeitmodell_var
 
-    def update_urlaubssemester(self):
-        """
-        @brief Stellt sicher, dass maximal 2 Urlaubssemester ausgewählt werden können.
-
-        Falls mehr als zwei Checkboxen aktiviert sind, wird die zuletzt aktivierte deaktiviert.
-        """
-        aktive = [var for var in self.urlaubssemester_vars if var.get()]
-        if len(aktive) > 2:
-            self.logger.warning(
-                "⚠️ Mehr als 2 Urlaubssemester gewählt, deaktiviere zuletzt aktivierten."
-            )
-            for var in reversed(self.urlaubssemester_vars):
-                if var.get():
-                    var.set(False)
-                    break
-
-    def speichere_studienstart(self):
+    def speichere_studienstart(self) -> None:
         """
         @brief Speichert die eingegebenen Studiendaten und überprüft die Eingaben.
 
@@ -203,7 +185,7 @@ class Startbildschirm(ttk.Frame):
             return
 
         urlaubssemester = sum(var.get() for var in self.urlaubssemester_vars)
-        daten = (studiengang, datum_text, urlaubssemester, self.zeitmodell_map[zeitmodell])
+        daten = (studiengang, datum_text, urlaubssemester, ZEITMODELLE[zeitmodell])
 
         erfolgreich = self.master.logik.set_startbildschirm_ansicht_daten(daten)
 
@@ -217,7 +199,7 @@ class Startbildschirm(ttk.Frame):
                 "Fehler", "Es gab ein Problem beim Speichern der Daten. Bitte erneut versuchen."
             )
 
-    def validiere_eingaben(self, studiengang, zeitmodell, datum_text):
+    def validiere_eingaben(self, studiengang: str, zeitmodell: str, datum_text: str) -> bool:
         """
         @brief Überprüft die Benutzereingaben auf Fehler.
 

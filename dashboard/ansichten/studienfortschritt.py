@@ -11,15 +11,21 @@ in einem Liniendiagramm dargestellt.
 @version 1.0
 """
 
-import tkinter as tk
-from tkinter import ttk, messagebox
+from __future__ import annotations
+
 import logging
-import matplotlib.pyplot as plt
+import tkinter as tk
+from datetime import datetime
+from tkinter import messagebox, ttk
+from typing import TYPE_CHECKING, Any
+
 import matplotlib.dates as mdates
-from matplotlib.ticker import MaxNLocator
+import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-import datetime
-import numpy as np
+from matplotlib.ticker import MaxNLocator
+
+if TYPE_CHECKING:
+    from dashboard.dashboard_gui import Dashboard
 
 
 class Studienfortschritt(ttk.Frame):
@@ -32,7 +38,7 @@ class Studienfortschritt(ttk.Frame):
     @extends ttk.Frame
     """
 
-    def __init__(self, master):
+    def __init__(self, master: Dashboard) -> None:
         """
         @brief Initialisiert das Studienfortschritt-Widget.
 
@@ -42,14 +48,14 @@ class Studienfortschritt(ttk.Frame):
         @param master Das Hauptfenster (tkinter Parent Widget).
         """
         super().__init__(master)
-        self.master = master
+        self.master: Dashboard = master
         self.logger = logging.getLogger("Studienfortschritt")
 
         self.logger.info("📊 Studienfortschritt geladen.")
         self.erstelle_gui()
         self.lade_daten()
 
-    def erstelle_gui(self):
+    def erstelle_gui(self) -> None:
         """
         @brief Erstellt die GUI-Struktur für den Studienfortschritt.
 
@@ -57,7 +63,7 @@ class Studienfortschritt(ttk.Frame):
         """
         ttk.Label(self, text="📈 Studienfortschritt", font=("Arial", 16)).pack(pady=10)
 
-    def lade_daten(self):
+    def lade_daten(self) -> None:
         """
         @brief Lädt die Verlaufsdaten aus der Datenbank und verarbeitet sie.
 
@@ -73,7 +79,9 @@ class Studienfortschritt(ttk.Frame):
         x_werte, y_offen, y_bearbeitung, y_abgeschlossen = self.verarbeite_daten(daten)
         self.erstelle_fortschritt_diagramm(x_werte, y_offen, y_bearbeitung, y_abgeschlossen)
 
-    def verarbeite_daten(self, daten):
+    def verarbeite_daten(
+        self, daten: list[Any]
+    ) -> tuple[list[datetime], list[int], list[int], list[int]]:
         """
         @brief Konvertiert die Rohdaten in ein geeignetes Format für die Darstellung.
 
@@ -81,16 +89,22 @@ class Studienfortschritt(ttk.Frame):
         @return Ein Tupel mit Listen: (x_werte, y_offen, y_bearbeitung, y_abgeschlossen).
         """
         self.logger.info("📊 Verarbeite Verlaufsdaten für das Diagramm...")
-        daten.sort(key=lambda x: x[3])  # Sortierung nach Datum
+        sortiert = sorted(daten, key=lambda eintrag: eintrag[3])  # Sortierung nach Datum
 
-        x_werte = [datetime.datetime.strptime(d[3], "%Y-%m-%d") for d in daten]
-        y_offen = np.array([int(d[0]) for d in daten])
-        y_bearbeitung = np.array([int(d[1]) for d in daten])
-        y_abgeschlossen = np.array([int(d[2]) for d in daten])
+        x_werte = [datetime.strptime(eintrag[3], "%Y-%m-%d") for eintrag in sortiert]
+        y_offen = [int(eintrag[0]) for eintrag in sortiert]
+        y_bearbeitung = [int(eintrag[1]) for eintrag in sortiert]
+        y_abgeschlossen = [int(eintrag[2]) for eintrag in sortiert]
 
         return x_werte, y_offen, y_bearbeitung, y_abgeschlossen
 
-    def erstelle_fortschritt_diagramm(self, x_werte, y_offen, y_bearbeitung, y_abgeschlossen):
+    def erstelle_fortschritt_diagramm(
+        self,
+        x_werte: list[Any],
+        y_offen: list[int],
+        y_bearbeitung: list[int],
+        y_abgeschlossen: list[int],
+    ) -> None:
         """
         @brief Erstellt das Diagramm für den Studienfortschritt.
 
@@ -105,33 +119,20 @@ class Studienfortschritt(ttk.Frame):
         self.logger.info("📊 Erstelle Diagramm für Studienfortschritt...")
 
         fig, ax = plt.subplots(figsize=(8, 5))
-        ax.plot(
-            x_werte,
-            y_offen,
-            marker="o",
-            linestyle="-",
-            label="Offene Module",
-            color="red",
-            alpha=0.8,
-        )
-        ax.plot(
-            x_werte,
-            y_bearbeitung,
-            marker="s",
-            linestyle="-",
-            label="In Bearbeitung",
-            color="orange",
-            alpha=0.8,
-        )
-        ax.plot(
-            x_werte,
-            y_abgeschlossen,
-            marker="^",
-            linestyle="-",
-            label="Abgeschlossen",
-            color="green",
-            alpha=0.8,
-        )
+        for y_werte, marker, bezeichnung, farbe in (
+            (y_offen, "o", "Offene Module", "red"),
+            (y_bearbeitung, "s", "In Bearbeitung", "orange"),
+            (y_abgeschlossen, "^", "Abgeschlossen", "green"),
+        ):
+            ax.plot(
+                x_werte,
+                y_werte,
+                marker=marker,
+                linestyle="-",
+                label=bezeichnung,
+                color=farbe,
+                alpha=0.8,
+            )
 
         # Layout
         ax.set_xlabel("Datum")
