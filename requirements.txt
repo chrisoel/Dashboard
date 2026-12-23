@@ -1,5 +1,5 @@
-matplotlib==3.10.0
-numpy==2.2.2
+matplotlib==3.11.2
+numpy==2.5.5
 pytest==9.2.0
-PyYAML==6.0.2
+PyYAML==6.0.5
 tkcalendar==1.6.1
