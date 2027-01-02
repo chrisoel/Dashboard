@@ -115,7 +115,7 @@ Das Dashboard basiert auf einem UML-Klassendiagramm, das die Entitäten `Studien
 ## Installation und Nutzung
 
 ### Voraussetzungen
-- Python 3.10 bis 3.13 (die festgelegten Versionen von `matplotlib` und `numpy` unterstützen 3.14 noch nicht)
+- Python 3.11 bis 3.14
 - Virtuelle Umgebung empfohlen: `venv`
 - Notwendige Bibliotheken sind in `requirements.txt` enthalten.
 
